@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "files": [
+    "core/command_guard.hpp",
+    "core/health.hpp",
+    "core/topic.hpp"
+  ]
+}

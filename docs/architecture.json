@@ -1,0 +1,15 @@
+{
+  "inputs": [
+    "Node settings",
+    "CORE contract"
+  ],
+  "repository": "NEXUSWAVE-FIRMWARE",
+  "modules": [
+    "Topic builder",
+    "Command guard",
+    "Health state"
+  ],
+  "outputs": [
+    "Node firmwares"
+  ]
+}
