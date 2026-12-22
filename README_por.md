@@ -31,13 +31,13 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Ponto da situação:** a versão 0.0.1 é um esqueleto. O que existe é uma estrutura mínima com os seus testes; as funções descritas abaixo estão previstas. Nada foi experimentado em hardware real.
+**Ponto da situação:** versão 0.0.1. Para além do esqueleto, há umas primeiras peças que funcionam, experimentadas apenas com testes automáticos num PC; as restantes funções descritas abaixo estão previstas. Nada foi experimentado em hardware real.
 
 ## Resumo
 
 O NEXUSWAVE é uma plataforma modular de nós, subsistemas e ferramentas para gerar, processar, distribuir, supervisionar e controlar a radiodifusão FM analógica. Trabalha com MPX em banda base; não gera nem amplifica RF.
 
-A base que os nós vão partilhar: nomes dos tópicos MQTT, um controlo que recusa comandos expirados ou repetidos e o estado de saúde. Foi pensada para ser testada primeiro no PC; ESP-IDF é a plataforma proposta para o primeiro nó.
+A base que os nós vão partilhar: nomes dos tópicos MQTT, um controlo que recusa comandos expirados ou repetidos e o estado de saúde. Foi pensada para ser testada primeiro no PC; ESP-IDF é a plataforma proposta para o primeiro nó. Hoje o núcleo portável tem, experimentado apenas com testes no PC: o construtor de tópicos, a proteção contra ordens expiradas ou repetidas, o estado de saúde e um modelo da sequência de arranque e do watchdog, que não usa temporizador nem linha de reinício.
 
 ## Estado do projeto
 
@@ -45,8 +45,8 @@ A base que os nós vão partilhar: nomes dos tópicos MQTT, um controlo que recu
 
 | Área | Estado | O que significa aqui |
 |---|---|---|
-| Software | 🟠 | Esqueleto mínimo; as funções previstas não estão escritas. |
-| Testes | 🟠 | Os testes cobrem apenas o esqueleto. |
+| Software | 🟠 | Escrito em parte: existem as primeiras peças; as restantes funções previstas não estão escritas. |
+| Testes | 🟠 | Testes automáticos num PC com dados inventados; sem equipamento real. |
 | Hardware | 🔴 | Nada correu em hardware real. |
 | Documentação | 🟠 | Oito README e primeiras notas; crescerá com o código. |
 
