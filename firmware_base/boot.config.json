@@ -1,0 +1,5 @@
+{
+  "step_timeout_ms": 10000,
+  "watchdog_timeout_ms": 2000,
+  "max_boot_attempts": 3
+}

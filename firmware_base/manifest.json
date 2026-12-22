@@ -1,6 +1,8 @@
 {
   "version": "0.0.1",
   "files": [
+    "boot.config.json",
+    "core/boot_sequence.hpp",
     "core/command_guard.hpp",
     "core/health.hpp",
     "core/topic.hpp"
