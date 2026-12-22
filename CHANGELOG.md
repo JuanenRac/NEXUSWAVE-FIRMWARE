@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.0.2] - First release
+
 - README (eight languages): states the first working pieces of the portable core, the boot sequence and watchdog model among them, instead of calling the repository a bare skeleton.
 - Boot sequence and watchdog model in the common base (`core/boot_sequence.hpp`): the phases follow a fixed order, a failed or overdue step ends in a final safe phase, too many failed boots in a row go straight to it, and the watchdog is inactive until started. It uses no timer or reset line. Its limits are read from `firmware_base/boot.config.json`, with host tests and a check that the file matches the defaults of the model and the base manifest.
 
