@@ -88,11 +88,59 @@ int main() {
     CHECK(nexuswave::topic("a+b", "x").empty());
     CHECK(nexuswave::topic("a#", "x").empty());
     CHECK(nexuswave::topic("#", "x").empty());
+    // A wildcard in the channel would turn a published topic into a filter: refused.
+    CHECK(nexuswave::topic("n1", "a.+").empty());
+    CHECK(nexuswave::topic("n1", "#").empty());
+    CHECK(nexuswave::topic("n1", "a#b").empty());
+    // Control characters (line break, carriage return, NUL, tab, DEL) are refused in both parts.
+    CHECK(nexuswave::topic("n1\n", "x").empty());
+    CHECK(nexuswave::topic("n1", "state\n").empty());
+    CHECK(nexuswave::topic("n1", "state\r\n").empty());
+    CHECK(nexuswave::topic("n1", std::string("a\0b", 3)).empty());
+    CHECK(nexuswave::topic(std::string("n\0", 2), "x").empty());
+    CHECK(nexuswave::topic("n\t1", "x").empty());
+    CHECK(nexuswave::topic("n1", "a\x7f").empty());
     // Channel dots become slashes; other characters are kept; an empty channel ends in a slash.
     CHECK(nexuswave::topic("n1", "a.b.c") == "nexuswave/n1/a/b/c");
     CHECK(nexuswave::topic("n1", "") == "nexuswave/n1/");
     CHECK(nexuswave::topic("n1", ".") == "nexuswave/n1//");
     CHECK(nexuswave::topic("n-1_x", "state") == "nexuswave/n-1_x/state");
+
+    // A trailing line break makes a different id; a lone line break is a valid id; the ids are not trimmed.
+    {
+        CommandGuard guard;
+        CHECK(guard.check("req", 100, 1) == CommandVerdict::kAccept);
+        CHECK(guard.check("req\n", 100, 1) == CommandVerdict::kAccept);
+        CHECK(guard.check("req\r\n", 100, 1) == CommandVerdict::kAccept);
+        CHECK(guard.check("req\n", 100, 2) == CommandVerdict::kRepeated);
+        CHECK(guard.check("\n", 100, 1) == CommandVerdict::kAccept);
+        CHECK(guard.check(" ", 100, 1) == CommandVerdict::kAccept);
+        CHECK(guard.check(" ", 100, 2) == CommandVerdict::kRepeated);
+    }
+    // An id with an embedded NUL is kept whole: it does not collide with its prefix.
+    {
+        CommandGuard guard;
+        const std::string with_nul("ab\0cd", 5);
+        CHECK(guard.check("ab", 100, 1) == CommandVerdict::kAccept);
+        CHECK(guard.check(with_nul, 100, 1) == CommandVerdict::kAccept);
+        CHECK(guard.check(with_nul, 100, 2) == CommandVerdict::kRepeated);
+    }
+    // The memory keeps working over several full turns of the 32 slots.
+    {
+        CommandGuard guard;
+        for (int index = 0; index < 100; ++index) {
+            CHECK(guard.check("t" + std::to_string(index), 1000, 1) == CommandVerdict::kAccept);
+        }
+        CHECK(guard.check("t99", 1000, 2) == CommandVerdict::kRepeated);
+        CHECK(guard.check("t68", 1000, 2) == CommandVerdict::kRepeated);
+        CHECK(guard.check("t67", 1000, 2) == CommandVerdict::kAccept);
+    }
+    // The last millisecond before the largest deadline is still valid.
+    {
+        CommandGuard guard;
+        CHECK(guard.check("e", UINT64_MAX, UINT64_MAX - 1) == CommandVerdict::kAccept);
+        CHECK(guard.check("f", 1, UINT64_MAX) == CommandVerdict::kExpired);
+    }
 
     // Health: names, worst is symmetric, idempotent and ordered ok < degraded < fault.
     CHECK(std::string(nexuswave::health_name(Health::kOk)) == "ok");
