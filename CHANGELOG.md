@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- Common base for every node (`firmware_base/core`): settings kept in two checked copies, identity and status as JSON, signed updates (Ed25519) by direct package or from GitHub releases, both off by default, and rollback of an image that is not confirmed. Tried only on a simulated node on a PC (`tests/test_basics.cpp`).
+- ESP-IDF side of the base (`firmware_base/esp`, project in `firmware/`): settings in NVS, the two OTA slots and the GitHub requests. It brings up no network and has not run on a board.
+- Signing tool for the maintainer (`tools/sign_firmware.mjs`) and a build workflow that packs the ESP32-P4 image unsigned. Description in `docs/NODE_BASICS.md`.
+
 ## [0.0.2] - First release
 
 - README (eight languages): states the first working pieces of the portable core, the boot sequence and watchdog model among them, instead of calling the repository a bare skeleton.

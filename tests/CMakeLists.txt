@@ -11,7 +11,10 @@ add_executable(test_limits test_limits.cpp)
 
 add_executable(test_boot_sequence test_boot_sequence.cpp)
 
+add_executable(test_basics test_basics.cpp)
+
 enable_testing()
 add_test(NAME core COMMAND test_core)
 add_test(NAME limits COMMAND test_limits)
 add_test(NAME boot_sequence COMMAND test_boot_sequence)
+add_test(NAME basics COMMAND test_basics)
