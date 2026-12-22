@@ -8,6 +8,10 @@
 
 - More host tests of the command guard: ids with a trailing line break or an embedded NUL are kept whole, the memory over several full turns, and the last millisecond before the largest deadline.
 
+### Fixed
+
+- `topic()` now returns an empty topic when the channel holds an MQTT wildcard (`+`, `#`) and when the node id or the channel holds a control character (line break, NUL, tab, DEL); before, such a channel built a topic that acted as a subscription filter.
+
 ### Changed
 
 - The banner has the same composition as in the sister ecosystem: the emblem on the left, the name, the group and the technologies.

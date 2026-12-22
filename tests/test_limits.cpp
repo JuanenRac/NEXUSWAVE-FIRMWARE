@@ -88,6 +88,18 @@ int main() {
     CHECK(nexuswave::topic("a+b", "x").empty());
     CHECK(nexuswave::topic("a#", "x").empty());
     CHECK(nexuswave::topic("#", "x").empty());
+    // A wildcard in the channel would turn a published topic into a filter: refused.
+    CHECK(nexuswave::topic("n1", "a.+").empty());
+    CHECK(nexuswave::topic("n1", "#").empty());
+    CHECK(nexuswave::topic("n1", "a#b").empty());
+    // Control characters (line break, carriage return, NUL, tab, DEL) are refused in both parts.
+    CHECK(nexuswave::topic("n1\n", "x").empty());
+    CHECK(nexuswave::topic("n1", "state\n").empty());
+    CHECK(nexuswave::topic("n1", "state\r\n").empty());
+    CHECK(nexuswave::topic("n1", std::string("a\0b", 3)).empty());
+    CHECK(nexuswave::topic(std::string("n\0", 2), "x").empty());
+    CHECK(nexuswave::topic("n\t1", "x").empty());
+    CHECK(nexuswave::topic("n1", "a\x7f").empty());
     // Channel dots become slashes; other characters are kept; an empty channel ends in a slash.
     CHECK(nexuswave::topic("n1", "a.b.c") == "nexuswave/n1/a/b/c");
     CHECK(nexuswave::topic("n1", "") == "nexuswave/n1/");
