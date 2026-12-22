@@ -31,13 +31,13 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Where it stands:** version 0.0.1 is a skeleton. What exists is a minimal structure with its tests; the features described below are planned. Nothing has been tried on real hardware.
+**Where it stands:** version 0.0.1. Beyond the skeleton there are first working pieces, tried only with automated tests on a PC; the rest of the features below are planned. Nothing has been tried on real hardware.
 
 ## Overview
 
 NEXUSWAVE is a modular platform of nodes, subsystems and tools to generate, process, distribute, monitor and control analog FM broadcast. It works with MPX baseband; it does not generate or amplify RF.
 
-The base that the nodes will share: MQTT topic names, a guard that refuses old or repeated commands and the health state. It is written to be tested on a PC first; ESP-IDF is the proposed platform for the first node.
+The base that the nodes will share: MQTT topic names, a guard that refuses old or repeated commands and the health state. It is written to be tested on a PC first; ESP-IDF is the proposed platform for the first node. Today the portable core has, tried only with host tests: the topic builder, the guard against expired or repeated commands, the health state and a model of the boot sequence and watchdog, which uses no timer or reset line.
 
 ## Project status
 
@@ -45,8 +45,8 @@ The base that the nodes will share: MQTT topic names, a guard that refuses old o
 
 | Area | State | What it means here |
 |---|---|---|
-| Software | 🟠 | A minimal skeleton; the planned features are not written. |
-| Tests | 🟠 | Tests cover only the skeleton. |
+| Software | 🟠 | Partly written: the first pieces exist; the rest of the planned features are not written. |
+| Tests | 🟠 | Automated tests on a PC with made-up data; no real equipment. |
 | Hardware | 🔴 | Nothing has run on real hardware. |
 | Documentation | 🟠 | Eight READMEs and first notes; it will grow with the code. |
 

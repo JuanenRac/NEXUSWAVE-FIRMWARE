@@ -31,13 +31,13 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Stand:** Version 0.0.1 ist ein Grundgerüst. Vorhanden ist eine minimale Struktur mit ihren Tests; die unten beschriebenen Funktionen sind geplant. Nichts wurde auf echter Hardware erprobt.
+**Stand:** Version 0.0.1. Über das Grundgerüst hinaus gibt es erste funktionierende Teile, nur mit automatischen Tests am PC erprobt; die übrigen unten beschriebenen Funktionen sind geplant. Nichts wurde auf echter Hardware erprobt.
 
 ## Überblick
 
 NEXUSWAVE ist eine modulare Plattform aus Knoten, Teilsystemen und Werkzeugen, um analogen UKW-Rundfunk zu erzeugen, zu verarbeiten, zu verteilen, zu überwachen und zu steuern. Sie arbeitet mit MPX im Basisband; sie erzeugt und verstärkt kein HF-Signal.
 
-Die Basis, die die Knoten teilen werden: MQTT-Topic-Namen, eine Prüfung, die abgelaufene oder doppelte Befehle ablehnt, und der Zustand. Sie wird zuerst auf dem PC getestet; ESP-IDF ist die vorgeschlagene Plattform für den ersten Knoten.
+Die Basis, die die Knoten teilen werden: MQTT-Topic-Namen, eine Prüfung, die abgelaufene oder doppelte Befehle ablehnt, und der Zustand. Sie wird zuerst auf dem PC getestet; ESP-IDF ist die vorgeschlagene Plattform für den ersten Knoten. Heute hat der portable Kern, nur mit Tests am PC erprobt: den Topic-Bilder, die Abwehr abgelaufener oder wiederholter Befehle, den Gesundheitszustand und ein Modell der Startfolge und des Watchdogs, das weder Timer noch Reset-Leitung nutzt.
 
 ## Projektstatus
 
@@ -45,8 +45,8 @@ Die Basis, die die Knoten teilen werden: MQTT-Topic-Namen, eine Prüfung, die ab
 
 | Bereich | Stand | Bedeutung |
 |---|---|---|
-| Software | 🟠 | Minimales Grundgerüst; die geplanten Funktionen fehlen. |
-| Tests | 🟠 | Die Tests decken nur das Grundgerüst ab. |
+| Software | 🟠 | Teilweise geschrieben: die ersten Teile sind da; die übrigen geplanten Funktionen fehlen. |
+| Tests | 🟠 | Automatische Tests am PC mit erfundenen Daten; keine echten Geräte. |
 | Hardware | 🔴 | Nichts lief auf echter Hardware. |
 | Dokumentation | 🟠 | Acht README und erste Notizen; wächst mit dem Code. |
 

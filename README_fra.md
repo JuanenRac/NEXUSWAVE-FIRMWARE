@@ -31,13 +31,13 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Où en est le projet :** la version 0.0.1 est une ébauche. Il existe une structure minimale avec ses tests ; les fonctions décrites ci-dessous sont prévues. Rien n'a été essayé sur du matériel réel.
+**Où en est le projet :** version 0.0.1. Au-delà de l'ébauche, il y a de premières pièces qui fonctionnent, essayées seulement avec des tests automatiques sur PC ; les autres fonctions décrites ci-dessous sont prévues. Rien n'a été essayé sur du matériel réel.
 
 ## Vue d'ensemble
 
 NEXUSWAVE est une plateforme modulaire de nœuds, de sous-systèmes et d'outils pour générer, traiter, distribuer, surveiller et contrôler la radiodiffusion FM analogique. Elle travaille en MPX bande de base ; elle ne génère ni n'amplifie de RF.
 
-La base que les nœuds partageront : noms des sujets MQTT, un contrôle qui refuse les commandes périmées ou répétées et l'état de santé. Elle est conçue pour être testée d'abord sur PC ; ESP-IDF est la plateforme proposée pour le premier nœud.
+La base que les nœuds partageront : noms des sujets MQTT, un contrôle qui refuse les commandes périmées ou répétées et l'état de santé. Elle est conçue pour être testée d'abord sur PC ; ESP-IDF est la plateforme proposée pour le premier nœud. Aujourd'hui le cœur portable contient, essayé uniquement avec des tests sur PC : le constructeur de topics, la garde contre les ordres expirés ou répétés, l'état de santé et un modèle de la séquence de démarrage et du chien de garde, qui n'utilise ni minuterie ni ligne de réinitialisation.
 
 ## État du projet
 
@@ -45,8 +45,8 @@ La base que les nœuds partageront : noms des sujets MQTT, un contrôle qui refu
 
 | Domaine | État | Signification |
 |---|---|---|
-| Logiciel | 🟠 | Ébauche minimale ; les fonctions prévues ne sont pas écrites. |
-| Tests | 🟠 | Les tests ne couvrent que l'ébauche. |
+| Logiciel | 🟠 | Écrit en partie : les premières pièces existent ; les autres fonctions prévues ne sont pas écrites. |
+| Tests | 🟠 | Tests automatiques sur PC avec des données inventées ; aucun matériel réel. |
 | Matériel | 🔴 | Rien n'a tourné sur du matériel réel. |
 | Documentation | 🟠 | Huit README et premières notes ; elle grandira avec le code. |
 

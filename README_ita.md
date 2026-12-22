@@ -31,13 +31,13 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**A che punto è:** la versione 0.0.1 è uno scheletro. Esiste una struttura minima con i suoi test; le funzioni descritte sotto sono previste. Nulla è stato provato su hardware reale.
+**A che punto è:** versione 0.0.1. Oltre allo scheletro ci sono i primi pezzi funzionanti, provati solo con test automatici su PC; le altre funzioni descritte sotto sono previste. Nulla è stato provato su hardware reale.
 
 ## Panoramica
 
 NEXUSWAVE è una piattaforma modulare di nodi, sottosistemi e strumenti per generare, elaborare, distribuire, sorvegliare e controllare la radiodiffusione FM analogica. Lavora con MPX in banda base; non genera né amplifica RF.
 
-La base che i nodi condivideranno: nomi dei topic MQTT, un controllo che rifiuta comandi scaduti o ripetuti e lo stato di salute. È pensata per essere provata prima su PC; ESP-IDF è la piattaforma proposta per il primo nodo.
+La base che i nodi condivideranno: nomi dei topic MQTT, un controllo che rifiuta comandi scaduti o ripetuti e lo stato di salute. È pensata per essere provata prima su PC; ESP-IDF è la piattaforma proposta per il primo nodo. Oggi il nucleo portabile contiene, provati solo con test su PC: il costruttore dei topic, la protezione contro comandi scaduti o ripetuti, lo stato di salute e un modello della sequenza di avvio e del watchdog, che non usa timer né linee di reset.
 
 ## Stato del progetto
 
@@ -45,8 +45,8 @@ La base che i nodi condivideranno: nomi dei topic MQTT, un controllo che rifiuta
 
 | Area | Stato | Cosa significa |
 |---|---|---|
-| Software | 🟠 | Scheletro minimo; le funzioni previste non sono scritte. |
-| Test | 🟠 | I test coprono solo lo scheletro. |
+| Software | 🟠 | Scritto in parte: esistono i primi pezzi; le altre funzioni previste non sono scritte. |
+| Test | 🟠 | Test automatici su PC con dati inventati; nessun apparecchio reale. |
 | Hardware | 🔴 | Nulla è stato eseguito su hardware reale. |
 | Documentazione | 🟠 | Otto README e prime note; crescerà con il codice. |
 
