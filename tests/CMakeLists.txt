@@ -12,6 +12,7 @@ add_executable(test_limits test_limits.cpp)
 add_executable(test_boot_sequence test_boot_sequence.cpp)
 
 add_executable(test_basics test_basics.cpp)
+target_include_directories(test_basics PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../firmware_base/core")
 
 enable_testing()
 add_test(NAME core COMMAND test_core)

@@ -65,7 +65,7 @@ jobs:
       - name: Make sure no secret file is in the checkout
         run: |
           set -euo pipefail
-          extra="$(find secrets -type f ! -name README.md 2>/dev/null)"
+          extra="$(find . -path "./secrets/*" -type f ! -name README.md)"
           [ -z "$extra" ] || { echo "::error::secrets/ has files: a public image must not be built with them"; exit 1; }
 
       - name: Build the image in the ESP-IDF container
