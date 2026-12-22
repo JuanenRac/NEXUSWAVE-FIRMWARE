@@ -6,6 +6,8 @@
 
 - Host tests of the limits and failures of the command guard (expiry boundary, invalid and expired ids not remembered, the 32-id memory wrapping around, extreme times), the topic names and the health states.
 
+- More host tests of the command guard: ids with a trailing line break or an embedded NUL are kept whole, the memory over several full turns, and the last millisecond before the largest deadline.
+
 ### Changed
 
 - The banner has the same composition as in the sister ecosystem: the emblem on the left, the name, the group and the technologies.
