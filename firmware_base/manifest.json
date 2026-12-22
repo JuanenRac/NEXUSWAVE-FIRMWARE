@@ -4,6 +4,7 @@
     "boot.config.json",
     "core/boot_sequence.hpp",
     "core/command_guard.hpp",
+    "core/console.hpp",
     "core/ed25519_verify.hpp",
     "core/health.hpp",
     "core/identity.hpp",
@@ -15,7 +16,13 @@
     "core/update_key.hpp",
     "core/updater.hpp",
     "esp/nexuswave_platform/CMakeLists.txt",
+    "esp/nexuswave_platform/Kconfig",
+    "esp/nexuswave_platform/board_p4_eth.hpp",
+    "esp/nexuswave_platform/network.cpp",
+    "esp/nexuswave_platform/network.hpp",
     "esp/nexuswave_platform/nexuswave_platform.cpp",
-    "esp/nexuswave_platform/nexuswave_platform.hpp"
+    "esp/nexuswave_platform/nexuswave_platform.hpp",
+    "esp/nexuswave_platform/services.cpp",
+    "esp/nexuswave_platform/services.hpp"
   ]
 }

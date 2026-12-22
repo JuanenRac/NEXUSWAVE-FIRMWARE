@@ -5,8 +5,9 @@
 ### Added
 
 - Common base for every node (`firmware_base/core`): settings kept in two checked copies, identity and status as JSON, signed updates (Ed25519) by direct package or from GitHub releases, both off by default, and rollback of an image that is not confirmed. Tried only on a simulated node on a PC (`tests/test_basics.cpp`).
-- ESP-IDF side of the base (`firmware_base/esp`, project in `firmware/`): settings in NVS, the two OTA slots and the GitHub requests. It brings up no network and has not run on a board.
-- Signing tool for the maintainer (`tools/sign_firmware.mjs`) and a build workflow that packs the ESP32-P4 image unsigned. Description in `docs/NODE_BASICS.md`.
+- ESP-IDF side of the base (`firmware_base/esp`, project in `firmware/`): settings in NVS, the two OTA slots and the GitHub requests. It has not run on a board.
+- Signing tool for the maintainer (`tools/sign_firmware.mjs`) and a build workflow that packs the ESP32-P4 images unsigned. Description in `docs/NODE_BASICS.md`.
+- Waveshare ESP32-P4-ETH: Ethernet through its IP101 PHY with DHCP or a fixed address, settings changed on the serial port (`core/console.hpp`), signed updates received on port 80 or taken from GitHub (both off by default), and one image per chip revision family. Steps to write the board in `docs/FLASHING.md`. Not tried on the board.
 
 ## [0.0.2] - First release
 
