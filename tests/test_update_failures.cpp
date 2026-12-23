@@ -1,0 +1,153 @@
+// NEXUSWAVE-FIRMWARE - the update from a GitHub release when a request fails or an answer is not the expected one.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
+
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+#include "release_source.hpp"
+#include "sim_platform.hpp"
+#include "update_vectors.hpp"
+
+using namespace nexuswave;
+
+static int failures = 0;
+#define CHECK(condition) \
+    do { \
+        if (!(condition)) { \
+            std::printf("FAIL line %d: %s\n", __LINE__, #condition); \
+            ++failures; \
+        } \
+    } while (false)
+
+namespace {
+
+const RunningImage kRunning{"nexuswave-test", "sim", "0.1.0"};
+const std::string kName = "nexuswave-test-0.2.0-sim-app.bin";
+const std::string kBase = "https://github.com/JuanenRac/NEXUSWAVE-TEST/releases/download/v0.2.0/";
+
+// The image that kGood signs.
+std::string image_bytes() {
+    std::string image;
+    for (std::size_t i = 0; i < 5000; ++i) image += static_cast<char>((i * 7) % 256);
+    return image;
+}
+
+struct Github : ReleaseFetcher {
+    Release release{"v0.2.0", {{kName, kBase + kName}, {kName + ".sig.json", kBase + kName + ".sig.json"}}};
+    std::string signature = kGood;
+    std::string image = image_bytes();
+    bool fail_latest = false;
+    bool fail_text = false;
+    bool fail_open = false;
+    std::size_t cut_at = std::string::npos;  // the connection is lost after this many bytes of the image
+    int opened = 0;
+
+    bool latest(const std::string&, const std::string&, Release& out) override {
+        out = release;
+        return !fail_latest;
+    }
+    bool fetch_text(const std::string&, std::size_t limit, std::string& out) override {
+        out = signature;
+        return !fail_text && out.size() <= limit;
+    }
+    bool open(const std::string&, Reader& out) override {
+        ++opened;
+        if (fail_open) return false;
+        std::size_t at = 0;
+        const std::string data = image;
+        const std::size_t cut = cut_at;
+        out = [data, cut, at](std::uint8_t* buffer, std::size_t capacity) mutable {
+            if (at >= cut) return -1;
+            const std::size_t count = std::min({capacity, data.size() - at, cut - at});
+            std::memcpy(buffer, data.data() + at, count);
+            at += count;
+            return static_cast<int>(count);
+        };
+        return true;
+    }
+};
+
+// One update on a new node; nothing of a failed one may be left to boot.
+UpdateResult update(Github& github) {
+    SimSlots slots;
+    Updater updater(slots, kRunning, kTestKeyHex);
+    UpdatePolicy policy;
+    policy.github = true;
+    updater.set_policy(policy);
+    const UpdateResult result = update_from_github(updater, github, "JuanenRac");
+    slots.reboot();
+    CHECK(slots.running == (result == UpdateResult::kOk ? 1 : 0));
+    return result;
+}
+
+void failed_requests() {
+    Github good;
+    CHECK(update(good) == UpdateResult::kOk);
+    Github latest;
+    latest.fail_latest = true;
+    CHECK(update(latest) == UpdateResult::kNoRelease && latest.opened == 0);
+    Github text;
+    text.fail_text = true;
+    CHECK(update(text) == UpdateResult::kReadFailed && text.opened == 0);
+    Github too_long;
+    too_long.signature += std::string(kMaxSignatureBytes, ' ');
+    CHECK(update(too_long) == UpdateResult::kReadFailed && too_long.opened == 0);
+    Github open;
+    open.fail_open = true;
+    CHECK(update(open) == UpdateResult::kReadFailed);
+}
+
+void cuts_and_damage() {
+    for (const std::size_t cut : {std::size_t{0}, std::size_t{1}, std::size_t{1024}, std::size_t{4999}}) {
+        Github github;
+        github.cut_at = cut;
+        CHECK(update(github) == UpdateResult::kReadFailed);
+    }
+    Github shorter;
+    shorter.image.resize(4999);
+    CHECK(update(shorter) == UpdateResult::kSizeMismatch);
+    Github longer;
+    longer.image += 'x';
+    CHECK(update(longer) == UpdateResult::kSizeMismatch);
+    Github changed;
+    changed.image[4999] = static_cast<char>(changed.image[4999] ^ 1);
+    CHECK(update(changed) == UpdateResult::kHashMismatch);
+    Github garbage;
+    garbage.signature = "not a signature file";
+    CHECK(update(garbage) == UpdateResult::kBadSignatureFile && garbage.opened == 0);
+}
+
+void releases_without_the_two_files() {
+    for (std::size_t missing = 0; missing < 2; ++missing) {
+        Github github;
+        github.release.assets.erase(github.release.assets.begin() + static_cast<std::ptrdiff_t>(missing));
+        CHECK(update(github) == UpdateResult::kNoRelease && github.opened == 0);
+    }
+    Github empty;
+    empty.release.assets.clear();
+    CHECK(update(empty) == UpdateResult::kNoRelease);
+    for (const char* tag : {"", "v", "0.2", "v0.2.0-rc1", "vv0.2.0", "v0.2.0 "}) {
+        Github github;
+        github.release.tag = tag;
+        CHECK(update(github) == UpdateResult::kNoRelease);
+    }
+    ReleaseChoice choice{"kept", "kept", "kept"};
+    CHECK(!choose_release(Release{}, "JuanenRac", "nexuswave-test", "sim", choice));
+    CHECK(choice.version == "kept" && choice.image_url == "kept");
+    // The repository of another component, or of another owner, is not this one.
+    Github github;
+    CHECK(!choose_release(github.release, "somebody", "nexuswave-test", "sim", choice));
+    CHECK(!choose_release(github.release, "JuanenRac", "nexuswave-other", "sim", choice));
+}
+
+}  // namespace
+
+int main() {
+    failed_requests();
+    cuts_and_damage();
+    releases_without_the_two_files();
+    std::printf("%d failure(s)\n", failures);
+    return failures == 0 ? 0 : 1;
+}
