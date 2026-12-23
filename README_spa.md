@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 
 NEXUSWAVE es una plataforma modular de nodos, subsistemas y herramientas para generar, procesar, distribuir, supervisar y controlar radiodifusión FM analógica. Trabaja con MPX en banda base; no genera ni amplifica RF.
 
-La base que compartirán los nodos: nombres de topics MQTT, un control que rechaza comandos caducados o repetidos y el estado de salud. Está pensada para probarse primero en PC; ESP-IDF es la plataforma propuesta para el primer nodo. Hoy el núcleo portable tiene, probado solo con pruebas en el PC: el constructor de topics, la guarda contra órdenes caducadas o repetidas, el estado de salud y un modelo de la secuencia de arranque y del perro guardián, que no usa ningún temporizador ni línea de reinicio.
+La base que compartirán los nodos: nombres de topics MQTT, un control que rechaza comandos caducados o repetidos y el estado de salud. Está pensada para probarse primero en PC; ESP-IDF es la plataforma propuesta para el primer nodo. Hoy el núcleo portable tiene, probado solo con pruebas en el PC: el constructor de topics, la guarda contra órdenes caducadas o repetidas, el estado de salud y un modelo de la secuencia de arranque y del perro guardián, que no usa ningún temporizador ni línea de reinicio. Tiene además la base común que copian los nodos: ajustes guardados en dos copias comprobadas, identidad y estado, y actualizaciones firmadas (por paquete directo o desde releases de GitHub, las dos apagadas por defecto) con vuelta atrás, más su parte de ESP-IDF; nada de ello se ha ejecutado en una placa.
 
 ## Estado del proyecto
 
