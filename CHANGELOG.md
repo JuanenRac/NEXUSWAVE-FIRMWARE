@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- README in eight languages brought up to date with what is on `main`, generated from NEXUSWAVE-DOCS.
+
 ### Added
 
 - Common base for every node (`firmware_base/core`): settings kept in two checked copies, identity and status as JSON, signed updates (Ed25519) by direct package or from GitHub releases, both off by default, and rollback of an image that is not confirmed. Tried only on a simulated node on a PC (`tests/test_basics.cpp`).

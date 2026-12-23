@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 
 NEXUSWAVE ist eine modulare Plattform aus Knoten, Teilsystemen und Werkzeugen, um analogen UKW-Rundfunk zu erzeugen, zu verarbeiten, zu verteilen, zu überwachen und zu steuern. Sie arbeitet mit MPX im Basisband; sie erzeugt und verstärkt kein HF-Signal.
 
-Die Basis, die die Knoten teilen werden: MQTT-Topic-Namen, eine Prüfung, die abgelaufene oder doppelte Befehle ablehnt, und der Zustand. Sie wird zuerst auf dem PC getestet; ESP-IDF ist die vorgeschlagene Plattform für den ersten Knoten. Heute hat der portable Kern, nur mit Tests am PC erprobt: den Topic-Bilder, die Abwehr abgelaufener oder wiederholter Befehle, den Gesundheitszustand und ein Modell der Startfolge und des Watchdogs, das weder Timer noch Reset-Leitung nutzt.
+Die Basis, die die Knoten teilen werden: MQTT-Topic-Namen, eine Prüfung, die abgelaufene oder doppelte Befehle ablehnt, und der Zustand. Sie wird zuerst auf dem PC getestet; ESP-IDF ist die vorgeschlagene Plattform für den ersten Knoten. Heute hat der portable Kern, nur mit Tests am PC erprobt: den Topic-Bilder, die Abwehr abgelaufener oder wiederholter Befehle, den Gesundheitszustand und ein Modell der Startfolge und des Watchdogs, das weder Timer noch Reset-Leitung nutzt. Außerdem enthält es die gemeinsame Basis, die die Knoten kopieren: Einstellungen in zwei geprüften Kopien, Identität und Zustand sowie signierte Aktualisierungen (als direktes Paket oder aus GitHub-Releases, beide standardmäßig aus) mit Rücksprung, dazu die ESP-IDF-Seite; nichts davon lief auf einer Platine.
 
 ## Projektstatus
 
