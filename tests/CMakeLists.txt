@@ -28,3 +28,8 @@ add_test(NAME update_failures COMMAND test_update_failures)
 add_executable(test_node_link test_node_link.cpp)
 target_include_directories(test_node_link PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../firmware_base/core")
 add_test(NAME node_link COMMAND test_node_link)
+
+# The web panel on a simulated node: nothing is shown or changed without a password and a session.
+add_executable(test_web_panel test_web_panel.cpp)
+target_include_directories(test_web_panel PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../firmware_base/core")
+add_test(NAME web_panel COMMAND test_web_panel)
