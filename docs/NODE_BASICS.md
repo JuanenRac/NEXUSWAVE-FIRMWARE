@@ -17,6 +17,7 @@ The common base: settings that are kept, identity and status, signed updates and
 | `ip_dns` | empty | DNS server with a fixed address; empty uses the gateway |
 | `audio_listen` | `0` | `1` opens the audio port, on a node that receives audio |
 | `ntp_server` | empty | time server; empty: the node does not know the time of day |
+| `web_panel` | `0` | `1` serves the web panel over HTTPS; it also needs a password |
 
 They are kept twice, with a revision and a SHA-256. A save writes over the older copy, a damaged copy is ignored, and keys that an image does not know are ignored, so an older image still reads them after a rollback.
 
@@ -60,10 +61,24 @@ Ethernet through the IP101 PHY on RMII (MDC 31, MDIO 52, reset 51, 50 MHz clock 
 
 The settings are changed on the serial port (`core/console.hpp`). With `update_direct` on, port 80 takes a signed package; with `update_github` on, the node looks for a newer release by itself.
 
+## Web panel
+
+Off by default. It is switched on with `set web_panel 1` and needs a password, which only the serial port can set the first time: `panel password <secret>` (10 characters or more, 5 different ones, not the name of the node or a common word). No node leaves the factory with a password, and without one the panel shows and changes nothing. `panel show` says whether there is one and the SHA-256 of the certificate; `panel clear` removes it.
+
+It is served on port 443 only, over HTTPS with a certificate that the node makes for itself, so a browser warns the first time; compare the fingerprint. In it: status and health, the settings (used from the next start), the change of password, the pin map and restart. It has no order that switches RF on. A session ends after 15 minutes without use and when the password changes; after five wrong passwords the node makes everybody wait, longer each time, up to five minutes. The texts are in eight languages.
+
+The password is kept as a salted PBKDF2-HMAC-SHA256 record. The private key of the certificate and that record are in NVS, which is not encrypted on this board.
+
+The answers of the panel are in `core/web_panel.hpp` and are tried on a PC (`tests/test_web_panel.cpp`); the HTTPS server has been compiled and has not run on a board. To try it on one: flash, `panel password ...`, `set web_panel 1`, `reboot`, open `https://<address>/`, compare the fingerprint, sign in, change a setting, restart from the page and check that the setting holds.
+
+## Pin map
+
+`firmware_base/esp/nexuswave_platform/pins_p4_eth.json` lists the pins of the board with what each is for, where it was read and whether the firmware uses it. No pin is confirmed on a board. The audio codec and the card slot are listed; no image drives them yet.
+
 ## Self-test
 
 A new image is kept when the settings can be stored and the Ethernet driver finds its PHY. A missing cable is not a failure.
 
 ## Not there yet
 
-Nothing has been tried on real hardware. There is no discovery beyond the host name and no password on the update port.
+Nothing has been tried on real hardware. There is no discovery beyond the host name and no password on the update port (port 80, off by default): what protects it is the signature of the image and its version.

@@ -1,0 +1,202 @@
+// NEXUSWAVE-FIRMWARE - the web panel on a simulated node: passwords, sessions, refusals and settings.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
+
+#include <cstdio>
+#include <string>
+
+#include "sim_platform.hpp"
+#include "web_panel.hpp"
+
+using namespace nexuswave;
+
+#define CHECK(condition)                              \
+    do {                                              \
+        if (!(condition)) {                           \
+            std::printf("FAIL line %d\n", __LINE__); \
+            return 1;                                 \
+        }                                             \
+    } while (false)
+
+static const char* kGood = "correct horse 42";
+
+struct SimPanelStore : PanelStore {
+    std::string record;
+    bool fail = false;
+    std::string load() override { return record; }
+    bool save(const std::string& value) override {
+        if (fail) return false;
+        record = value;
+        return true;
+    }
+};
+
+struct SimHost : PanelHost {
+    std::uint8_t next = 1;
+    int restarts = 0;
+    bool restartable = true;
+    void random(std::uint8_t* out, std::size_t length) override {
+        for (std::size_t i = 0; i < length; ++i) out[i] = next++;
+    }
+    Identity identity() override { return {"nexuswave-test", "0.1.0", "sim", "node-1"}; }
+    Status status() override { return {}; }
+    std::string address() override { return "192.0.2.10"; }
+    std::vector<std::string> health_messages() override { return {"nothing_on_chip"}; }
+    std::vector<std::string> capabilities() override { return {}; }
+    std::string pin_map() override { return "{\"pins\":[]}"; }
+    bool may_restart() override { return restartable; }
+    void restart() override { ++restarts; }
+};
+
+struct Bench {
+    SimStore memory;
+    ConfigStore config{memory};
+    SimPanelStore store;
+    SimHost host;
+    WebPanel panel{config, store, host};
+    PanelConsole console{config, store, host};
+    std::string cookie;
+
+    PanelResponse get(const std::string& path, std::uint64_t now = 0) { return panel.handle({"GET", path, "", cookie, ""}, now); }
+    PanelResponse post(const std::string& path, const std::string& body, std::uint64_t now = 0) {
+        const PanelResponse answer = panel.handle({"POST", path, "application/json", cookie, body}, now);
+        if (!answer.set_cookie.empty()) cookie = answer.set_cookie.substr(0, answer.set_cookie.find(';'));
+        return answer;
+    }
+    bool sign_in(const std::string& password = kGood, std::uint64_t now = 0) {
+        return post("/api/login", "{\"password\":\"" + password + "\"}", now).status == 200;
+    }
+    void set_password() {
+        std::string answer;
+        console.handle(std::string("panel password ") + kGood, answer);
+    }
+};
+
+static int passwords() {
+    CHECK(pbkdf2_sha256_hex("password", "salt", 1) == "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b");
+    CHECK(pbkdf2_sha256_hex("password", "salt", 2) == "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43");
+    CHECK(pbkdf2_sha256_hex("password", "salt", 4096) == "c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a");
+    CHECK(password_refusal("short", "node-1") != nullptr);
+    CHECK(password_refusal("aaaaaaaaaaaa", "node-1") != nullptr);
+    CHECK(password_refusal("my-Password-99", "node-1") != nullptr);
+    CHECK(password_refusal("NEXUSWAVE-2000", "node-1") != nullptr);
+    CHECK(password_refusal("xx-node-1-xx", "node-1") != nullptr);
+    CHECK(password_refusal(std::string(65, 'a'), "node-1") != nullptr);
+    CHECK(password_refusal(kGood, "node-1") == nullptr);
+    std::array<std::uint8_t, kSaltBytes> salt{};
+    const std::string record = make_password_record(kGood, salt, 3);
+    CHECK(record.find(kGood) == std::string::npos);
+    CHECK(check_password(kGood, record));
+    CHECK(!check_password("correct horse 43", record));
+    for (const char* bad : {"", "1$3$00$00", "2$3$aa$bb", "1$0$00000000000000000000000000000000$00", "1$x$a$b"}) {
+        CHECK(!check_password(kGood, bad));
+    }
+    return 0;
+}
+
+static int no_password_from_the_factory() {
+    Bench bench;
+    CHECK(bench.config.settings().web_panel == "0");
+    CHECK(bench.get("/api/session").body == "{\"password_set\":false,\"signed_in\":false}");
+    for (const char* path : {"/api/status", "/api/settings", "/api/pins"}) CHECK(bench.get(path).status == 403);
+    for (const char* path : {"/api/login", "/api/settings", "/api/restart", "/api/password"}) {
+        CHECK(bench.post(path, "{\"password\":\"\",\"key\":\"web_panel\",\"value\":\"1\"}").status == 403);
+    }
+    CHECK(bench.host.restarts == 0);
+    std::string answer;
+    CHECK(bench.console.handle("panel password admin", answer));
+    CHECK(answer.rfind("not accepted", 0) == 0 && bench.store.record.empty());
+    CHECK(!bench.console.handle("panels", answer));
+    return 0;
+}
+
+static int nothing_without_a_session() {
+    Bench bench;
+    bench.set_password();
+    CHECK(bench.get("/api/status").status == 401);
+    CHECK(bench.post("/api/settings", "{\"key\":\"node_id\",\"value\":\"other\"}").status == 401);
+    CHECK(bench.post("/api/restart", "{}").status == 401);
+    CHECK(bench.config.settings().node_id == "node-1" && bench.host.restarts == 0);
+    bench.cookie = "nxs=00000000000000000000000000000000";
+    CHECK(bench.get("/api/status").status == 401);
+    return 0;
+}
+
+static int settings_and_restart() {
+    Bench bench;
+    bench.set_password();
+    CHECK(bench.sign_in());
+    CHECK(bench.cookie.rfind("nxs=", 0) == 0);
+    CHECK(bench.get("/api/status").body.find("nothing_on_chip") != std::string::npos);
+    CHECK(bench.get("/api/settings").body.find("\"web_panel\":\"0\"") != std::string::npos);
+    CHECK(bench.get("/api/pins").status == 200);
+    CHECK(bench.post("/api/settings", "{\"key\":\"node_id\",\"value\":\"rds-a\"}").status == 200);
+    CHECK(bench.config.settings().node_id == "rds-a");
+    CHECK(bench.post("/api/settings", "{\"key\":\"update_direct\",\"value\":\"yes\"}").status == 400);
+    CHECK(bench.post("/api/settings", "{\"key\":\"unknown\",\"value\":\"1\"}").status == 400);
+    CHECK(bench.post("/api/settings", "not json").status == 400);
+    CHECK(bench.panel.handle({"POST", "/api/restart", "text/plain", bench.cookie, "{}"}, 0).status == 415);
+    CHECK(bench.panel.handle({"DELETE", "/api/settings", "", bench.cookie, ""}, 0).status == 405);
+    CHECK(bench.post("/api/restart", std::string(kMaxPanelBody + 1, ' ')).status == 413);
+    CHECK(bench.post("/api/transmitter/start", "{}").status == 404);
+    bench.host.restartable = false;
+    CHECK(bench.post("/api/restart", "{}").status == 409);
+    CHECK(bench.host.restarts == 0);
+    bench.host.restartable = true;
+    CHECK(bench.post("/api/restart", "{}").status == 200);
+    CHECK(bench.host.restarts == 1);
+    return 0;
+}
+
+static int sessions_end() {
+    Bench bench;
+    bench.set_password();
+    CHECK(bench.sign_in());
+    CHECK(bench.get("/api/status", kSessionIdleMs).status == 200);
+    CHECK(bench.get("/api/status", 2 * kSessionIdleMs + 1).status == 401);
+    CHECK(bench.sign_in());
+    const std::string old = bench.cookie;
+    CHECK(bench.post("/api/logout", "{}").status == 200);
+    bench.cookie = old;
+    CHECK(bench.get("/api/status").status == 401);
+    CHECK(bench.sign_in());
+    std::string answer;
+    CHECK(bench.console.handle("panel password another secret 7", answer) && answer == "saved");
+    CHECK(bench.get("/api/status").status == 401);  // a new password ends the sessions
+    CHECK(bench.console.handle("panel clear", answer));
+    CHECK(bench.get("/api/session").body.find("\"password_set\":false") != std::string::npos);
+    return 0;
+}
+
+static int password_change() {
+    Bench bench;
+    bench.set_password();
+    CHECK(bench.sign_in());
+    CHECK(bench.post("/api/password", "{\"current\":\"wrong one here\",\"new\":\"another secret 7\"}").status == 403);
+    CHECK(bench.post("/api/password", "{\"current\":\"correct horse 42\",\"new\":\"short\"}").status == 400);
+    CHECK(bench.post("/api/password", "{\"current\":\"correct horse 42\",\"new\":\"another secret 7\"}").status == 200);
+    CHECK(bench.get("/api/status").status == 200);  // the one who changed it stays
+    bench.cookie.clear();
+    CHECK(!bench.sign_in());
+    CHECK(bench.sign_in("another secret 7"));
+    bench.store.fail = true;
+    CHECK(bench.post("/api/password", "{\"current\":\"another secret 7\",\"new\":\"a third secret 9\"}").status == 500);
+    return 0;
+}
+
+static int wrong_passwords_wait() {
+    Bench bench;
+    bench.set_password();
+    for (unsigned i = 0; i < kFreeFailures; ++i) CHECK(!bench.sign_in("wrong password", 1000));
+    CHECK(bench.post("/api/login", "{\"password\":\"correct horse 42\"}", 1000).status == 429);
+    CHECK(bench.sign_in(kGood, 1000 + kFirstLockMs));
+    return 0;
+}
+
+int main() {
+    if (passwords() || no_password_from_the_factory() || nothing_without_a_session() || settings_and_restart() || sessions_end() ||
+        password_change() || wrong_passwords_wait()) {
+        return 1;
+    }
+    std::printf("web panel: ok\n");
+    return 0;
+}

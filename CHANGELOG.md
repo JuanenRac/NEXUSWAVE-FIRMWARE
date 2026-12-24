@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Web panel of a node over HTTPS, off by default (`set web_panel 1`): status, settings, pin map, change of password and restart, in eight languages. It needs a password set on the serial port (`panel password <secret>`); there is no factory password, and no request of it switches RF on. Tried on a simulated node on a PC; the server has not run on a board.
+- Pin map of the board in a file (`pins_p4_eth.json`), the Ethernet, audio codec and card pins, all marked as not confirmed on a board.
 - MQTT link for every node (`core/node_link.hpp`, ESP32 client in `firmware_base/esp`): capabilities, heartbeat and health reports, and orders answered with `ack`, `nack`, `done` or `failed`. An order is checked (topic, envelope, destination, time limit) and carried out once; no order switches RF on.
 - The node connects only with TLS and an account unless `mqtt plaintext 1` or `mqtt anonymous 1` is set on the serial port (`mqtt ...`); the password is never printed. New setting `ntp_server`, empty by default, for the time of day.
 - A simulated node built on a PC is tried in CI against a real broker with TLS, accounts and an access list. The ESP32 client has not run on a board.
