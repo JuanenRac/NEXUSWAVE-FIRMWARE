@@ -13,6 +13,7 @@
 - Serial console: a node can add its own commands, offered the lines that the common base does not know.
 ### Changed
 
+- Project manifest: `evidence` is now `simulator`, from `tests/test_web_panel.cpp` and `tests/test_basics.cpp` (a simulated node, `ctest`). The maturity does not change; nothing has run on hardware.
 - The project manifest and the texts of the README files (eight languages) describe what the repository does today in place of calling it a skeleton.
 
 - README (eight languages): the quick facts give the number of automated tests. The list of repositories includes NEXUSWAVE-IOS.
