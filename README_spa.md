@@ -35,13 +35,13 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Pruebas | 25 (`ctest`, `unittest`) |
+| Pruebas | 20 (`ctest`, `unittest`) |
 
 ## Resumen
 
 NEXUSWAVE es una plataforma modular de nodos, subsistemas y herramientas para generar, procesar, distribuir, supervisar y controlar radiodifusión FM analógica. Trabaja con MPX en banda base; no genera ni amplifica RF.
 
-La base que compartirán los nodos: nombres de topics MQTT, un control que rechaza comandos caducados o repetidos y el estado de salud. Está pensada para probarse primero en PC; ESP-IDF es la plataforma propuesta para el primer nodo. Hoy el núcleo portable tiene, probado solo con pruebas en el PC: el constructor de topics, la guarda contra órdenes caducadas o repetidas, el estado de salud y un modelo de la secuencia de arranque y del perro guardián, que no usa ningún temporizador ni línea de reinicio. Tiene además la base común que copian los nodos: ajustes guardados en dos copias comprobadas, identidad y estado, y actualizaciones firmadas (por paquete directo o desde releases de GitHub, las dos apagadas por defecto) con vuelta atrás, más su parte de ESP-IDF; nada de ello se ha ejecutado en una placa.
+La base que compartirán los nodos: nombres de topics MQTT, un control que rechaza comandos caducados o repetidos y el estado de salud. Está pensada para probarse primero en PC; ESP-IDF es la plataforma propuesta para el primer nodo. Hoy el núcleo portable tiene, probado solo con pruebas en el PC: el constructor de topics, la guarda contra órdenes caducadas o repetidas, el estado de salud y un modelo de la secuencia de arranque y del perro guardián, que no usa ningún temporizador ni línea de reinicio. Tiene además la base común que copian los nodos: ajustes guardados en dos copias comprobadas, identidad y estado, y actualizaciones firmadas (por paquete directo o desde releases de GitHub, las dos apagadas por defecto) con vuelta atrás, más su parte de ESP-IDF; nada de ello se ha ejecutado en una placa. La base permite además que un nodo levante alarmas y, apagado por defecto, publique sus lecturas por MQTT; enseña las lecturas en un panel web con un aviso cuando son simuladas y guarda los ajustes de audio en red, vacíos de fábrica. Probado en un PC y en un nodo simulado contra un broker real, no en una placa. Un nodo con simulación deja que el administrador con sesión la encienda y apague en el panel web. Tiene además los ajustes de un nodo que controla un transmisor: el control de potencia, apagado de fábrica, y la potencia máxima, sin fijar.
 
 ## Estado del proyecto
 
