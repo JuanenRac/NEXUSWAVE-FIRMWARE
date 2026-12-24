@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- CodeQL workflow: newer pinned version of the CodeQL action.
 - Serial console: a node can add its own commands, offered the lines that the common base does not know.
 ### Changed
 
