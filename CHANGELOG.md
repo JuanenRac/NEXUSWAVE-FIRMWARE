@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Web panel: a node with a simulation offers it to the signed-in administrator, who switches it on and off there (`POST /api/sim`); off at every start, marked as simulated, and closed with `set panel_sim 0`. Eight languages. Tried on a PC, not on a board.
+- New settings `power_control` (off) and `max_power_w` (0: none set) for a node that controls a transmitter. A node receives the settings of its start, and `transmitter.status` is now taken by the server.
+- Web panel: the names of a list of programme service names are numbered, and the texts of a station are shown as sent.
 - CI: a push starts the workflows only on `main`, so a pull request is no longer checked twice.
 - Web panel: a section with the readings of the node, refreshed every 3 seconds, with a clear warning when they are simulated, and a new look in white, silver and blue. Eight languages. Asking for the readings does not keep a session alive. Tried on a PC, not on a board.
 - A node can now raise alarms over MQTT (`node.alarm.event`): sent when they change and again after each connection. `transmitter.status` is a new telemetry type of the nodes; the server does not take it yet.

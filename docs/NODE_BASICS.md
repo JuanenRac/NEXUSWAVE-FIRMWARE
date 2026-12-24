@@ -18,6 +18,9 @@ The common base: settings that are kept, identity and status, signed updates and
 | `audio_listen` | `0` | `1` opens the audio port, on a node that receives audio |
 | `ntp_server` | empty | time server; empty: the node does not know the time of day |
 | `web_panel` | `0` | `1` serves the web panel over HTTPS; it also needs a password |
+| `panel_sim` | `1` | `0` stops the web panel from switching the simulation of a node |
+| `power_control` | `0` | `1` takes power orders, on a node that controls a transmitter |
+| `max_power_w` | `0` | the most a power order may ask for, in watts; `0`: none set and no order is taken |
 
 They are kept twice, with a revision and a SHA-256. A save writes over the older copy, a damaged copy is ignored, and keys that an image does not know are ignored, so an older image still reads them after a rollback.
 
@@ -65,13 +68,13 @@ The settings are changed on the serial port (`core/console.hpp`). With `update_d
 
 Off by default. `mqtt readings <ms>` on the serial port (1000 to 60000, `0` switches it off) makes the node publish, once every period, what it has measured: a telemetry envelope on `audio/<mpx|source|processing>/status` (QoS 0, the topics NEXUSWAVE-MONITORING reads) and the status of its audio chain on `chain` (QoS 1, retained, the topic NEXUSWAVE-SERVER answers `GET /api/v1/chain` from). The chain status needs the clock (`ntp_server`). A node with nothing measured publishes nothing, and a node without a broker works as before. Tried on a simulated node only, not on a board.
 
-A node with alarms publishes them as `node.alarm.event` (topic `node/alarm/event`) when they change, and gives the present state again after each connection. A node with a transmitter publishes its readings as `transmitter.status`; that type is not in the contract of the server yet, which leaves it out.
+A node with alarms publishes them as `node.alarm.event` (topic `node/alarm/event`) when they change, and gives the present state again after each connection. A node with a transmitter publishes its readings as `transmitter.status` (topic `transmitter/status`).
 
 ## Web panel
 
 Off by default. It is switched on with `set web_panel 1` and needs a password, which only the serial port can set the first time: `panel password <secret>` (10 characters or more, 5 different ones, not the name of the node or a common word). No node leaves the factory with a password, and without one the panel shows and changes nothing. `panel show` says whether there is one and the SHA-256 of the certificate; `panel clear` removes it.
 
-It is the only port the node serves: 443, over HTTPS with a certificate that the node makes for itself, so a browser warns the first time; compare the fingerprint. In it: the readings of the node (asked for again every 3 seconds; a value that comes from a simulation is shown under a warning that says so), status and health, the settings (used from the next start), a signed update when `update_direct` is on, the change of password, the pin map and restart. The address of the broker (`mqtt_uri`) is shown and not changed there: only on the serial port, so that knowing the panel password is not enough to receive the password of the broker. It has no order that switches RF on. A session ends after 15 minutes without use and when the password changes; after five wrong passwords the node makes everybody wait, longer each time, up to five minutes. The texts are in eight languages.
+It is the only port the node serves: 443, over HTTPS with a certificate that the node makes for itself, so a browser warns the first time; compare the fingerprint. In it: the readings of the node (asked for again every 3 seconds; a value that comes from a simulation is shown under a warning that says so), status and health, the settings (used from the next start), a signed update when `update_direct` is on, the change of password, the pin map and restart. The address of the broker (`mqtt_uri`) is shown and not changed there: only on the serial port, so that knowing the panel password is not enough to receive the password of the broker. A node with a simulation can have it switched on and off there (the signed-in administrator, `panel_sim`); it starts off and its values are marked as simulated. It has no order that switches RF on. A session ends after 15 minutes without use and when the password changes; after five wrong passwords the node makes everybody wait, longer each time, up to five minutes. The texts are in eight languages.
 
 The password is kept as a salted PBKDF2-HMAC-SHA256 record. The private key of the certificate and that record are in NVS, which is not encrypted on this board.
 

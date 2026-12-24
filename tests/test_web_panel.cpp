@@ -45,6 +45,19 @@ struct SimHost : PanelHost {
     std::string pin_map() override { return "{\"pins\":[]}"; }
     bool may_restart() override { return restartable; }
     void restart() override { ++restarts; }
+    std::vector<std::string> modes;
+    std::string mode = "off";
+    std::vector<std::string> sim_modes() override { return modes; }
+    std::string sim_mode() override { return mode; }
+    bool set_sim(const std::string& wanted) override {
+        for (const std::string& known : modes) {
+            if (known == wanted) {
+                mode = wanted;
+                return true;
+            }
+        }
+        return false;
+    }
     PanelView shown;
     bool view(PanelView& out) override {
         out = shown;
@@ -75,6 +88,33 @@ struct Bench {
         console.handle(std::string("panel password ") + kGood, answer);
     }
 };
+
+// The simulation is switched only from a signed-in session, can be closed by a setting and is never offered without one.
+static int simulation() {
+    Bench bench;
+    bench.host.modes = {"off", "normal"};
+    bench.set_password();
+    CHECK(bench.post("/api/sim", "{\"mode\":\"normal\"}").status == 401);
+    CHECK(bench.host.mode == "off");
+    CHECK(bench.sign_in());
+    CHECK(bench.get("/api/readings").body.find("\"sim\":{\"mode\":\"off\",\"modes\":[\"off\",\"normal\"]}") != std::string::npos);
+    CHECK(bench.post("/api/sim", "{\"mode\":\"other\"}").status == 400);
+    CHECK(bench.post("/api/sim", "{}").status == 400);
+    CHECK(bench.post("/api/sim", "{\"mode\":\"normal\"}").status == 200);
+    CHECK(bench.host.mode == "normal");
+    CHECK(bench.post("/api/settings", "{\"key\":\"panel_sim\",\"value\":\"0\"}").status == 200);
+    CHECK(bench.post("/api/sim", "{\"mode\":\"off\"}").status == 403);
+    CHECK(bench.get("/api/readings").body.find("\"sim\"") == std::string::npos);
+    CHECK(bench.post("/api/settings", "{\"key\":\"panel_sim\",\"value\":\"1\"}").status == 200);
+    bench.host.modes.clear();
+    CHECK(bench.post("/api/sim", "{\"mode\":\"off\"}").status == 404);
+    Settings fresh;
+    CHECK(fresh.panel_sim == "1" && fresh.power_control == "0" && fresh.max_power_w == "0");
+    CHECK(fresh.set("max_power_w", "300") && fresh.max_power_w == "300");
+    CHECK(!fresh.set("max_power_w", "100001") && !fresh.set("max_power_w", "-1") && !fresh.set("max_power_w", "1.5"));
+    CHECK(!fresh.set("max_power_w", "") && !fresh.set("power_control", "yes"));
+    return 0;
+}
 
 static int passwords() {
     CHECK(pbkdf2_sha256_hex("password", "salt", 1) == "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b");
@@ -248,7 +288,7 @@ int main() {
     if (passwords() || no_password_from_the_factory() || nothing_without_a_session() || settings_and_restart() || sessions_end() ||
         readings_need_a_session_and_do_not_keep_it() ||
         password_change() || wrong_passwords_wait() ||
-        broker_address_is_for_the_serial_port() || an_image_needs_a_session()) {
+        broker_address_is_for_the_serial_port() || an_image_needs_a_session() || simulation()) {
         return 1;
     }
     std::printf("web panel: ok\n");
