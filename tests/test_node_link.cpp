@@ -58,7 +58,6 @@ struct App : NodeApp {
         answers = {{"ack", ""}, {"done", ""}};
         return true;
     }
-    std::vector<Publication> telemetry(std::uint64_t, std::optional<std::uint64_t>) override { return {{"chain", "{}", true}}; }
 };
 
 constexpr std::uint64_t kNow = 1800000000000ULL;
@@ -179,11 +178,18 @@ void test_telemetry() {
     CHECK(client.sent[2].topic == "nexuswave/node-1/node/health/report" && has(client.sent[2].payload, "\"status\":\"ok\""));
     client.sent.clear();
     link.tick(1100, kNow);
-    CHECK(client.sent.size() == 1 && client.sent[0].topic == "nexuswave/node-1/chain" && client.sent[0].retain);
+    CHECK(client.sent.empty());  // nothing is due yet
+    link.tick(100 + kHeartbeatMs, kNow);
+    CHECK(client.sent.size() == 1 && client.sent[0].topic == "nexuswave/node-1/state/heartbeat");
     client.sent.clear();
     link.set_health(Health::kDegraded);
     link.tick(100 + kHealthMs, kNow);
-    CHECK(client.sent.size() == 3 && has(client.sent[1].payload, "degraded") && has(client.sent[1].payload, std::to_string(kNow)));
+    CHECK(client.sent.size() == 2 && has(client.sent[1].payload, "degraded") && has(client.sent[1].payload, std::to_string(kNow)));
+    NodeWithout idle("no_input");
+    NodeLink quiet("node-1", client, idle);
+    client.sent.clear();
+    quiet.on_connected(1, kNow);
+    CHECK(client.sent.size() == 3 && has(client.sent[2].payload, "\"messages\":[\"no_input\"]"));
 }
 
 }  // namespace

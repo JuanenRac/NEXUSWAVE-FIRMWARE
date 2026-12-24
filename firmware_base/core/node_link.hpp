@@ -47,13 +47,6 @@ struct NodeAnswer {
     std::string reason;  // empty: none
 };
 
-// A message of the node's own, on nexuswave/<node_id>/<channel>, sent as written (not an envelope).
-struct Publication {
-    std::string channel;
-    std::string payload;
-    bool retain = false;
-};
-
 // What one kind of node adds to the common link.
 class NodeApp {
 public:
@@ -66,8 +59,16 @@ public:
     virtual bool handle(const NodeOrder&, std::vector<NodeAnswer>&) { return false; }
     // False while a restart would cut something that must be stopped first.
     virtual bool may_restart() { return true; }
-    // Asked once a second while connected. now_ms is the time since 1970, when the node knows it.
-    virtual std::vector<Publication> telemetry(std::uint64_t /*uptime_ms*/, std::optional<std::uint64_t> /*now_ms*/) { return {}; }
+};
+
+// A node whose own function is not there yet: the common orders only, and its health report says what is missing.
+class NodeWithout : public NodeApp {
+public:
+    explicit NodeWithout(const char* missing) : missing_(missing) {}
+    std::vector<std::string> health_messages() override { return {missing_}; }
+
+private:
+    const char* missing_;
 };
 
 // The node ids the server takes: lower case letters, digits and hyphens, up to 63, not starting with a hyphen.
@@ -111,10 +112,6 @@ public:
     void tick(std::uint64_t uptime_ms, std::optional<std::uint64_t> now_ms) {
         if (uptime_ms - heartbeat_ms_ >= kHeartbeatMs) heartbeat(uptime_ms, now_ms);
         if (uptime_ms - health_ms_ >= kHealthMs) health(uptime_ms, now_ms);
-        for (const Publication& item : app_.telemetry(uptime_ms, now_ms)) {
-            const std::string where = topic(node_id_, item.channel);
-            if (!where.empty()) client_.publish(where, item.payload, 1, item.retain);
-        }
     }
 
     OrderOutcome on_message(const std::string& where, const std::string& data, bool retained, std::uint64_t uptime_ms,
