@@ -6,6 +6,7 @@
 #include <string>
 
 #include "../firmware_base/core/command_guard.hpp"
+#include "../firmware_base/core/console.hpp"
 #include "../firmware_base/core/health.hpp"
 #include "../firmware_base/core/topic.hpp"
 
@@ -157,6 +158,35 @@ int main() {
         }
     }
     CHECK(nexuswave::worst(Health::kOk, Health::kDegraded) == Health::kDegraded);
+
+    // The console: a node takes the lines the base does not know, and only those.
+    {
+        struct Memory : nexuswave::BlobStore {
+            bool read(int, std::string&) override { return false; }
+            bool write(int, const std::string&) override { return true; }
+        } memory;
+        struct Actions : nexuswave::ConsoleActions {
+            std::string status() override { return "status"; }
+            std::string update_github() override { return {}; }
+            std::string revert() override { return {}; }
+            void reboot() override {}
+        } actions;
+        nexuswave::ConfigStore config(memory);
+        CHECK(nexuswave::run_command("mine", config, actions).rfind("unknown command", 0) == 0);
+        std::string seen;
+        nexuswave::node_commands() = [&seen](const std::string& line, std::string& answer) {
+            seen += line + ";";
+            if (line != "mine" && line != "quiet") return false;
+            answer = line == "mine" ? "yes" : "";
+            return true;
+        };
+        CHECK(nexuswave::run_command(" mine ", config, actions) == "yes");
+        CHECK(nexuswave::run_command("quiet", config, actions).empty());
+        CHECK(nexuswave::run_command("status", config, actions) == "status");
+        CHECK(nexuswave::run_command("other", config, actions).rfind("unknown command", 0) == 0);
+        CHECK(seen == "mine;quiet;other;");
+        nexuswave::node_commands() = nullptr;
+    }
 
     std::printf("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
