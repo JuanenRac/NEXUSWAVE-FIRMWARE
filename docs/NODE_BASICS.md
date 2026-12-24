@@ -7,7 +7,7 @@ The common base: settings that are kept, identity and status, signed updates and
 | Key | Default | Meaning |
 |---|---|---|
 | `node_id` | `node-1` | name of the node: letters, digits, `-` and `_`, up to 32 |
-| `mqtt_uri` | empty | `mqtt://` or `mqtts://` address of the broker |
+| `mqtt_uri` | empty | `mqtts://` or `mqtt://` address of the broker; empty: no link |
 | `update_direct` | `0` | `1` accepts a signed package sent to the node |
 | `update_github` | `0` | `1` lets the node take the latest release of its repository |
 | `github_owner` | `JuanenRac` | the GitHub account of the releases |
@@ -16,8 +16,27 @@ The common base: settings that are kept, identity and status, signed updates and
 | `ip_gateway` | empty | gateway of the fixed address |
 | `ip_dns` | empty | DNS server with a fixed address; empty uses the gateway |
 | `audio_listen` | `0` | `1` opens the audio port, on a node that receives audio |
+| `ntp_server` | empty | time server; empty: the node does not know the time of day |
 
 They are kept twice, with a revision and a SHA-256. A save writes over the older copy, a damaged copy is ignored, and keys that an image does not know are ignored, so an older image still reads them after a rollback.
+
+## MQTT link
+
+With `mqtt_uri` set, the node connects to the broker, says that it is there and takes the orders of the server. The portable part is `core/node_link.hpp`; it needs `node_id` in lower case letters, digits and hyphens, and the node signs in with that id as its client id.
+
+The node connects only with TLS and an account. On the serial port: `mqtt user <node_id>`, `mqtt password <secret>`, `mqtt ca` followed by the certificate of the installation in PEM (without it the public authorities are used) and `mqtt show`, which never prints the password. `mqtt plaintext 1` and `mqtt anonymous 1` each lift one requirement, for a bench network. These are kept apart from the settings, in NVS, which is not encrypted on this board: whoever holds the board can read the password.
+
+| Topic under `nexuswave/<node_id>/` | Direction | Content |
+|---|---|---|
+| `node/capabilities/report` | node | the orders it takes, on each connection |
+| `state/heartbeat` | node | every 10 s |
+| `node/health/report` | node | every 30 s: status, uptime and what the node cannot do yet |
+| `node/command` | server | one order |
+| `node/command/result` | node | `ack`, `nack`, `done` or `failed`, with a reason |
+
+An order is carried out only when it arrives on the node's own topic, is not retained, is a whole `node.command` envelope of the server for this node and has not expired; a repeated one is answered again and not carried out again. Every node takes `identify` and `restart`. No order switches RF on: a node without the means refuses `transmitter.start`, and without a clock it is refused as `no_clock`. The broker has to give each node only its own topics (`nexuswave/%u/#`).
+
+The same link runs on a PC against a real broker with TLS and accounts (`tests/test_node_link_broker.py`); the ESP32 client has not run on a board.
 
 ## Signed update
 
@@ -47,4 +66,4 @@ A new image is kept when the settings can be stored and the Ethernet driver find
 
 ## Not there yet
 
-Nothing has been tried on real hardware. There is no discovery beyond the host name, no password on the update port and no MQTT on the chip.
+Nothing has been tried on real hardware. There is no discovery beyond the host name and no password on the update port.

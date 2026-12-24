@@ -23,3 +23,8 @@ add_test(NAME limits COMMAND test_limits)
 add_test(NAME boot_sequence COMMAND test_boot_sequence)
 add_test(NAME basics COMMAND test_basics)
 add_test(NAME update_failures COMMAND test_update_failures)
+
+# The MQTT link of a node, on a simulated client. The same link against a real broker: test_node_link_broker.py.
+add_executable(test_node_link test_node_link.cpp)
+target_include_directories(test_node_link PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../firmware_base/core")
+add_test(NAME node_link COMMAND test_node_link)
