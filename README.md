@@ -35,13 +35,13 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Tests | 25 (`ctest`, `unittest`) |
+| Tests | 20 (`ctest`, `unittest`) |
 
 ## Overview
 
 NEXUSWAVE is a modular platform of nodes, subsystems and tools to generate, process, distribute, monitor and control analog FM broadcast. It works with MPX baseband; it does not generate or amplify RF.
 
-The base that the nodes will share: MQTT topic names, a guard that refuses old or repeated commands and the health state. It is written to be tested on a PC first; ESP-IDF is the proposed platform for the first node. Today the portable core has, tried only with host tests: the topic builder, the guard against expired or repeated commands, the health state and a model of the boot sequence and watchdog, which uses no timer or reset line. It also has the common base that the nodes copy: settings kept in two checked copies, identity and status, and signed updates (by direct package or from GitHub releases, both off by default) with rollback, plus its ESP-IDF side; none of it has run on a board.
+The base that the nodes will share: MQTT topic names, a guard that refuses old or repeated commands and the health state. It is written to be tested on a PC first; ESP-IDF is the proposed platform for the first node. Today the portable core has, tried only with host tests: the topic builder, the guard against expired or repeated commands, the health state and a model of the boot sequence and watchdog, which uses no timer or reset line. It also has the common base that the nodes copy: settings kept in two checked copies, identity and status, and signed updates (by direct package or from GitHub releases, both off by default) with rollback, plus its ESP-IDF side; none of it has run on a board. The base also lets a node raise alarms and, off by default, publish its readings over MQTT, shows the readings in a web panel with a warning when they are simulated, and keeps the settings of network audio, empty as delivered. Tried on a PC and on a simulated node against a real broker, not on a board. A node with a simulation lets the signed-in administrator switch it on and off in the web panel. It also has the settings of a node that controls a transmitter: power control, off as delivered, and the maximum power, none set.
 
 ## Project status
 

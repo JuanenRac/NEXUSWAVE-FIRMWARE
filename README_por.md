@@ -35,13 +35,13 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Testes | 25 (`ctest`, `unittest`) |
+| Testes | 20 (`ctest`, `unittest`) |
 
 ## Resumo
 
 O NEXUSWAVE é uma plataforma modular de nós, subsistemas e ferramentas para gerar, processar, distribuir, supervisionar e controlar a radiodifusão FM analógica. Trabalha com MPX em banda base; não gera nem amplifica RF.
 
-A base que os nós vão partilhar: nomes dos tópicos MQTT, um controlo que recusa comandos expirados ou repetidos e o estado de saúde. Foi pensada para ser testada primeiro no PC; ESP-IDF é a plataforma proposta para o primeiro nó. Hoje o núcleo portável tem, experimentado apenas com testes no PC: o construtor de tópicos, a proteção contra ordens expiradas ou repetidas, o estado de saúde e um modelo da sequência de arranque e do watchdog, que não usa temporizador nem linha de reinício. Tem ainda a base comum que os nós copiam: definições guardadas em duas cópias verificadas, identidade e estado, e atualizações assinadas (por pacote direto ou a partir das releases do GitHub, ambas desligadas por predefinição) com reposição, além da parte de ESP-IDF; nada disto foi executado numa placa.
+A base que os nós vão partilhar: nomes dos tópicos MQTT, um controlo que recusa comandos expirados ou repetidos e o estado de saúde. Foi pensada para ser testada primeiro no PC; ESP-IDF é a plataforma proposta para o primeiro nó. Hoje o núcleo portável tem, experimentado apenas com testes no PC: o construtor de tópicos, a proteção contra ordens expiradas ou repetidas, o estado de saúde e um modelo da sequência de arranque e do watchdog, que não usa temporizador nem linha de reinício. Tem ainda a base comum que os nós copiam: definições guardadas em duas cópias verificadas, identidade e estado, e atualizações assinadas (por pacote direto ou a partir das releases do GitHub, ambas desligadas por predefinição) com reposição, além da parte de ESP-IDF; nada disto foi executado numa placa. A base permite ainda que um nó levante alarmes e, desligado por predefinição, publique as suas leituras por MQTT; mostra as leituras num painel web com um aviso quando são simuladas e guarda as definições de áudio em rede, vazias de origem. Experimentado num PC e num nó simulado contra um broker real, não numa placa. Um nó com simulação permite ao administrador com sessão ligá-la e desligá-la no painel web. Tem ainda as definições de um nó que controla um emissor: o controlo de potência, desligado de origem, e a potência máxima, por definir.
 
 ## Estado do projeto
 

@@ -35,13 +35,13 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Test | 25 (`ctest`, `unittest`) |
+| Test | 20 (`ctest`, `unittest`) |
 
 ## Panoramica
 
 NEXUSWAVE è una piattaforma modulare di nodi, sottosistemi e strumenti per generare, elaborare, distribuire, sorvegliare e controllare la radiodiffusione FM analogica. Lavora con MPX in banda base; non genera né amplifica RF.
 
-La base che i nodi condivideranno: nomi dei topic MQTT, un controllo che rifiuta comandi scaduti o ripetuti e lo stato di salute. È pensata per essere provata prima su PC; ESP-IDF è la piattaforma proposta per il primo nodo. Oggi il nucleo portabile contiene, provati solo con test su PC: il costruttore dei topic, la protezione contro comandi scaduti o ripetuti, lo stato di salute e un modello della sequenza di avvio e del watchdog, che non usa timer né linee di reset. Ha anche la base comune che i nodi copiano: impostazioni conservate in due copie verificate, identità e stato, aggiornamenti firmati (con pacchetto diretto o dalle release di GitHub, entrambi disattivati per impostazione predefinita) con ripristino, più la parte ESP-IDF; nulla di ciò è stato eseguito su una scheda.
+La base che i nodi condivideranno: nomi dei topic MQTT, un controllo che rifiuta comandi scaduti o ripetuti e lo stato di salute. È pensata per essere provata prima su PC; ESP-IDF è la piattaforma proposta per il primo nodo. Oggi il nucleo portabile contiene, provati solo con test su PC: il costruttore dei topic, la protezione contro comandi scaduti o ripetuti, lo stato di salute e un modello della sequenza di avvio e del watchdog, che non usa timer né linee di reset. Ha anche la base comune che i nodi copiano: impostazioni conservate in due copie verificate, identità e stato, aggiornamenti firmati (con pacchetto diretto o dalle release di GitHub, entrambi disattivati per impostazione predefinita) con ripristino, più la parte ESP-IDF; nulla di ciò è stato eseguito su una scheda. La base consente inoltre a un nodo di generare allarmi e, disattivato per impostazione predefinita, di pubblicare le letture via MQTT; mostra le letture in un pannello web con un avviso quando sono simulate e conserva le impostazioni dell'audio di rete, vuote alla consegna. Provato su PC e su un nodo simulato con un broker reale, non su una scheda. Un nodo con simulazione consente all'amministratore connesso di accenderla e spegnerla nel pannello web. Ha anche le impostazioni di un nodo che controlla un trasmettitore: il controllo di potenza, spento alla consegna, e la potenza massima, non impostata.
 
 ## Stato del progetto
 
