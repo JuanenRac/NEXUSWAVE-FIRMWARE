@@ -35,7 +35,7 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Testes | 9 (`ctest`, `unittest`) |
+| Testes | 25 (`ctest`, `unittest`) |
 
 ## Resumo
 
