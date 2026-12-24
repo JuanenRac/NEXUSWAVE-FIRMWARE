@@ -1,7 +1,9 @@
 // NEXUSWAVE-FIRMWARE - host tests of the MQTT link of a node: settings of the broker, orders and telemetry.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
+#include <cmath>
 #include <cstdio>
+#include <limits>
 #include <map>
 #include <string>
 #include <vector>
@@ -37,12 +39,13 @@ struct Sent {
     std::string topic;
     std::string payload;
     bool retain;
+    int qos;
 };
 
 struct Recorder : LinkClient {
     std::vector<Sent> sent;
-    bool publish(const std::string& topic, const std::string& payload, int, bool retain) override {
-        sent.push_back({topic, payload, retain});
+    bool publish(const std::string& topic, const std::string& payload, int qos, bool retain) override {
+        sent.push_back({topic, payload, retain, qos});
         return true;
     }
 };
@@ -192,6 +195,80 @@ void test_telemetry() {
     CHECK(client.sent.size() == 3 && has(client.sent[2].payload, "\"messages\":[\"no_input\"]"));
 }
 
+struct Measuring : NodeApp {
+    NodeReadings found{"audio.mpx.status", {{"level_dbfs", -12.5}, {"rtp_loss_percent", 0.25}}};
+    std::string status = "{\"node_id\":\"node-1\"}";
+    bool readings(NodeReadings& out) override {
+        out = found;
+        return !found.metrics.empty();
+    }
+    std::string chain_status(const std::string&, std::uint64_t) override { return status; }
+};
+
+void test_readings() {
+    Recorder client;
+    Measuring app;
+    NodeLink link("node-1", client, app);
+    // The heartbeat and health reports of the same tick are not the subject here.
+    const auto tick = [&](std::uint64_t uptime_ms, std::optional<std::uint64_t> now_ms) {
+        link.tick(uptime_ms, now_ms);
+        for (std::size_t i = client.sent.size(); i-- > 0;) {
+            const std::string& where = client.sent[i].topic;
+            if (has(where, "/state/") || has(where, "/node/")) client.sent.erase(client.sent.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+    };
+    tick(5000, kNow);
+    CHECK(client.sent.empty());  // off by default
+    CHECK(!link.set_readings_period(999) && !link.set_readings_period(60001) && link.set_readings_period(2000));
+    tick(6000, kNow);
+    CHECK(client.sent.size() == 2);
+    CHECK(client.sent[0].topic == "nexuswave/node-1/audio/mpx/status" && client.sent[0].qos == 0 && !client.sent[0].retain);
+    CHECK(has(client.sent[0].payload, "\"msg_type\":\"audio.mpx.status\""));
+    CHECK(has(client.sent[0].payload,
+              "\"payload\":{\"node_id\":\"node-1\",\"metrics\":{\"level_dbfs\":-12.5,\"rtp_loss_percent\":0.25}}}"));
+    CHECK(client.sent[1].topic == "nexuswave/node-1/chain" && client.sent[1].qos == 1 && client.sent[1].retain);
+    CHECK(client.sent[1].payload == app.status);
+    Json sent;
+    CHECK(parse_json(client.sent[0].payload, sent));
+    client.sent.clear();
+    tick(7000, kNow);
+    CHECK(client.sent.empty());  // the period has not passed
+
+    // Without a clock the status has no date: only the telemetry goes out.
+    tick(8000, std::nullopt);
+    CHECK(client.sent.size() == 1 && client.sent[0].topic == "nexuswave/node-1/audio/mpx/status");
+
+    // What is not a measurement is left out, and a simulated one says so.
+    client.sent.clear();
+    app.found = {"audio.mpx.status", {{"Bad", 1.0}, {"nan", std::nan("")}, {"inf", std::numeric_limits<double>::infinity()}, {"ok", 1.0}}, true};
+    app.status.assign(kMaxChainBytes + 1, ' ');
+    tick(10000, kNow);
+    CHECK(client.sent.size() == 1 && has(client.sent[0].payload, "\"metrics\":{\"ok\":1},\"simulated\":true}"));
+
+    // Nothing measured, nothing said.
+    client.sent.clear();
+    app.found = {"audio.mpx.status", {}};
+    app.status.clear();
+    tick(12000, kNow);
+    app.found = {"node.command", {{"ok", 1.0}}};
+    tick(14000, kNow);
+    app.found = {"audio.mpx.status", {{"ok", 1.0}}};
+    CHECK(link.set_readings_period(0));
+    tick(16000, kNow);
+    CHECK(client.sent.empty());
+
+    MemoryStore store;
+    MqttLinkConsole console(store);
+    std::string answer;
+    CHECK(load_mqtt_link(store).readings_ms == 0);
+    CHECK(console.handle("mqtt readings 1000", answer) && load_mqtt_link(store).readings_ms == 1000);
+    CHECK(console.handle("mqtt show", answer) && has(answer, "readings=1000"));
+    CHECK(console.handle("mqtt readings 500", answer) && load_mqtt_link(store).readings_ms == 1000);
+    CHECK(console.handle("mqtt readings 0", answer) && load_mqtt_link(store).readings_ms == 0);
+    store.values["readings"] = "nonsense";
+    CHECK(load_mqtt_link(store).readings_ms == 0);
+}
+
 }  // namespace
 
 int main() {
@@ -199,6 +276,7 @@ int main() {
     test_secure_by_default();
     test_orders();
     test_telemetry();
+    test_readings();
     if (failures == 0) std::printf("node link tests passed\n");
     return failures == 0 ? 0 : 1;
 }

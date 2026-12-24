@@ -2,7 +2,8 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // Uses the settings rules and the link of the common base, as the firmware does. The account and the authority come from
-// the environment: NX_USER, NX_PASSWORD, NX_CA (a file).
+// the environment: NX_USER, NX_PASSWORD, NX_CA (a file). With NX_READINGS set to a period in milliseconds it also
+// publishes made up readings, marked as simulated, and the status of an invented chain, to try the topics on a broker.
 
 #include <chrono>
 #include <cstdio>
@@ -35,9 +36,22 @@ struct Client : LinkClient {
     }
 };
 
+struct SimulatedApp : NodeApp {
+    bool readings(NodeReadings& out) override {
+        out = {"audio.mpx.status", {{"level_dbfs", -12.5}, {"clock_drift_ppm", 3.0}}, true};
+        return true;
+    }
+    std::string chain_status(const std::string& node_id, std::uint64_t now_ms) override {
+        return "{\"node_id\":" + json_string(node_id) +
+               ",\"level_dbfs\":-12.5,\"clock_drift_ppm\":3,\"rtp\":{\"received\":0,\"lost\":0,\"reordered\":0},"
+               "\"peak_limiter\":{\"enabled\":false,\"active\":false},\"rds\":{\"pi\":\"0000\",\"ps\":\"SIM\"},"
+               "\"updated_ms\":" + std::to_string(now_ms) + "}";
+    }
+};
+
 struct Twin {
     Client client;
-    NodeApp app;
+    SimulatedApp app;
     NodeLink link;
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
     explicit Twin(const std::string& node_id) : link(node_id, client, app) {}
@@ -84,6 +98,8 @@ int main(int argc, char** argv) {
     }
     mosquitto_lib_init();
     Twin twin(node_id);
+    security.readings_ms = mqtt_readings_period(env("NX_READINGS"));
+    twin.link.set_readings_period(security.readings_ms);
     twin.client.handle = mosquitto_new(node_id.c_str(), true, &twin);
     if (twin.client.handle == nullptr) return 1;
     if (!security.user.empty()) mosquitto_username_pw_set(twin.client.handle, security.user.c_str(), security.password.c_str());
@@ -103,6 +119,7 @@ int main(int argc, char** argv) {
             std::printf("link lost\n");
             return 1;
         }
+        twin.link.tick(twin.uptime(), Twin::now());
         if (twin.link.take_restart()) std::printf("restart\n");
     }
 }

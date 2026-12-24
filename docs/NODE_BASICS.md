@@ -61,6 +61,10 @@ Ethernet through the IP101 PHY on RMII (MDC 31, MDIO 52, reset 51, 50 MHz clock 
 
 The settings are changed on the serial port (`core/console.hpp`). With `update_direct` on, the web panel takes a signed package; with `update_github` on, the node looks for a newer release by itself.
 
+### Readings
+
+Off by default. `mqtt readings <ms>` on the serial port (1000 to 60000, `0` switches it off) makes the node publish, once every period, what it has measured: a telemetry envelope on `audio/<mpx|source|processing>/status` (QoS 0, the topics NEXUSWAVE-MONITORING reads) and the status of its audio chain on `chain` (QoS 1, retained, the topic NEXUSWAVE-SERVER answers `GET /api/v1/chain` from). The chain status needs the clock (`ntp_server`). A node with nothing measured publishes nothing, and a node without a broker works as before. Tried on a simulated node only, not on a board.
+
 ## Web panel
 
 Off by default. It is switched on with `set web_panel 1` and needs a password, which only the serial port can set the first time: `panel password <secret>` (10 characters or more, 5 different ones, not the name of the node or a common word). No node leaves the factory with a password, and without one the panel shows and changes nothing. `panel show` says whether there is one and the SHA-256 of the certificate; `panel clear` removes it.
