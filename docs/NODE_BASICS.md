@@ -16,6 +16,16 @@ The common base: settings that are kept, identity and status, signed updates and
 | `ip_gateway` | empty | gateway of the fixed address |
 | `ip_dns` | empty | DNS server with a fixed address; empty uses the gateway |
 | `audio_listen` | `0` | `1` opens the audio port, on a node that receives audio |
+| `audio_multicast` | empty | `1` / `0`: join the multicast group of the audio, or not |
+| `audio_group`, `audio_group_b` | empty | groups of 239.0.0.0/8 of the two paths |
+| `audio_redundancy` | empty | `1` / `0`: a second path with the same stream |
+| `audio_rtcp` | empty | `1` / `0`: RTCP reports |
+| `audio_ptp`, `audio_ptp_domain` | empty | `1` / `0`: follow a PTPv2 clock; its domain, 0 to 127 |
+| `audio_link_offset_ms` | empty | fixed time from a sample's timestamp to its play, 0 is off; needs PTP |
+| `audio_sap`, `audio_sap_session` | empty | `1` / `0`: take the description of the announced session of that name |
+| `audio_jitter_stats` | empty | `1` / `0`: measure the jitter of the arrivals |
+
+An empty value keeps what the image was built with. These keys are also in the web panel.
 | `ntp_server` | empty | time server; empty: the node does not know the time of day |
 | `web_panel` | `0` | `1` serves the web panel over HTTPS; it also needs a password |
 
