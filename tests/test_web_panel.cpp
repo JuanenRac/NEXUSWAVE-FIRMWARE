@@ -183,6 +183,39 @@ static int password_change() {
     return 0;
 }
 
+static int broker_address_is_for_the_serial_port() {
+    Bench bench;
+    bench.set_password();
+    CHECK(bench.sign_in());
+    const PanelResponse refused = bench.post("/api/settings", "{\"key\":\"mqtt_uri\",\"value\":\"mqtts://elsewhere\"}");
+    CHECK(refused.status == 403 && refused.body.find("serial_only") != std::string::npos);
+    CHECK(bench.config.settings().mqtt_uri.empty());
+    CHECK(bench.get("/api/settings").body.find("\"serial_only\":[\"mqtt_uri\"]") != std::string::npos);
+    return 0;
+}
+
+static int an_image_needs_a_session() {
+    Bench bench;
+    const char* type = "application/octet-stream";
+    const auto ask = [&bench](const char* method, const char* content) {
+        return bench.panel.may_upload({method, "/api/update", content, bench.cookie, ""}, 0).status;
+    };
+    CHECK(ask("POST", type) == 403);  // no password on the node
+    bench.set_password();
+    CHECK(ask("POST", type) == 401);
+    CHECK(bench.sign_in());
+    CHECK(ask("GET", type) == 405);
+    CHECK(ask("POST", "application/x-www-form-urlencoded") == 415);
+    bench.host.restartable = false;
+    CHECK(ask("POST", type) == 409);
+    bench.host.restartable = true;
+    CHECK(ask("POST", type) == 200);
+    CHECK(WebPanel::upload_answer(UpdateResult::kOk).status == 200);
+    const PanelResponse refused = WebPanel::upload_answer(UpdateResult::kNotNewer);
+    CHECK(refused.status == 403 && refused.body == "{\"error\":\"update_refused\",\"reason\":\"not_newer\"}");
+    return 0;
+}
+
 static int wrong_passwords_wait() {
     Bench bench;
     bench.set_password();
@@ -194,7 +227,8 @@ static int wrong_passwords_wait() {
 
 int main() {
     if (passwords() || no_password_from_the_factory() || nothing_without_a_session() || settings_and_restart() || sessions_end() ||
-        password_change() || wrong_passwords_wait()) {
+        password_change() || wrong_passwords_wait() ||
+        broker_address_is_for_the_serial_port() || an_image_needs_a_session()) {
         return 1;
     }
     std::printf("web panel: ok\n");

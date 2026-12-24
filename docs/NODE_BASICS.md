@@ -8,7 +8,7 @@ The common base: settings that are kept, identity and status, signed updates and
 |---|---|---|
 | `node_id` | `node-1` | name of the node: letters, digits, `-` and `_`, up to 32 |
 | `mqtt_uri` | empty | `mqtts://` or `mqtt://` address of the broker; empty: no link |
-| `update_direct` | `0` | `1` accepts a signed package sent to the node |
+| `update_direct` | `0` | `1` accepts a signed package sent to the node through the web panel (needs `web_panel` 1 and the panel password) |
 | `update_github` | `0` | `1` lets the node take the latest release of its repository |
 | `github_owner` | `JuanenRac` | the GitHub account of the releases |
 | `ip_address` | empty | fixed IPv4 address; empty asks by DHCP |
@@ -59,13 +59,13 @@ node tools/sign_firmware.mjs --key /path/outside/update_signing_ed25519.pem <ima
 
 Ethernet through the IP101 PHY on RMII (MDC 31, MDIO 52, reset 51, 50 MHz clock into GPIO 50, TX_EN 49, TXD 34 and 35, CRS_DV 28, RXD 29 and 30, PHY address 1), from the schematic of the manufacturer. DHCP, or the fixed address of the settings; the `node_id` is the host name. There is no other discovery.
 
-The settings are changed on the serial port (`core/console.hpp`). With `update_direct` on, port 80 takes a signed package; with `update_github` on, the node looks for a newer release by itself.
+The settings are changed on the serial port (`core/console.hpp`). With `update_direct` on, the web panel takes a signed package; with `update_github` on, the node looks for a newer release by itself.
 
 ## Web panel
 
 Off by default. It is switched on with `set web_panel 1` and needs a password, which only the serial port can set the first time: `panel password <secret>` (10 characters or more, 5 different ones, not the name of the node or a common word). No node leaves the factory with a password, and without one the panel shows and changes nothing. `panel show` says whether there is one and the SHA-256 of the certificate; `panel clear` removes it.
 
-It is served on port 443 only, over HTTPS with a certificate that the node makes for itself, so a browser warns the first time; compare the fingerprint. In it: status and health, the settings (used from the next start), the change of password, the pin map and restart. It has no order that switches RF on. A session ends after 15 minutes without use and when the password changes; after five wrong passwords the node makes everybody wait, longer each time, up to five minutes. The texts are in eight languages.
+It is the only port the node serves: 443, over HTTPS with a certificate that the node makes for itself, so a browser warns the first time; compare the fingerprint. In it: status and health, the settings (used from the next start), a signed update when `update_direct` is on, the change of password, the pin map and restart. The address of the broker (`mqtt_uri`) is shown and not changed there: only on the serial port, so that knowing the panel password is not enough to receive the password of the broker. It has no order that switches RF on. A session ends after 15 minutes without use and when the password changes; after five wrong passwords the node makes everybody wait, longer each time, up to five minutes. The texts are in eight languages.
 
 The password is kept as a salted PBKDF2-HMAC-SHA256 record. The private key of the certificate and that record are in NVS, which is not encrypted on this board.
 
@@ -81,4 +81,4 @@ A new image is kept when the settings can be stored and the Ethernet driver find
 
 ## Not there yet
 
-Nothing has been tried on real hardware. There is no discovery beyond the host name and no password on the update port (port 80, off by default): what protects it is the signature of the image and its version.
+Nothing has been tried on real hardware. There is no discovery beyond the host name. The node has no plain HTTP port.
