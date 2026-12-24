@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.0.3] - Secure web panel, broker link and package updates for the nodes
+
 - A package sent to a node now arrives through the web panel (HTTPS, signed in), and the plain HTTP port 80 with `/status` and `/update` is gone. `tools/send_update.py` sends one from a computer and checks the certificate fingerprint first. `update_direct`, the signature and the newer version are still required.
 - The address of the broker (`mqtt_uri`) is changed on the serial port only; the panel shows it.
 - Web panel of a node over HTTPS, off by default (`set web_panel 1`): status, settings, pin map, change of password and restart, in eight languages. It needs a password set on the serial port (`panel password <secret>`); there is no factory password, and no request of it switches RF on. Tried on a simulated node on a PC; the server has not run on a board.
