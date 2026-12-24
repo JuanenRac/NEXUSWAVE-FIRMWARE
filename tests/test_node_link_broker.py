@@ -141,9 +141,10 @@ class NodeLinkBrokerTest(unittest.TestCase):
     def publish(self, topic: str, payload: str, *more: str) -> None:
         subprocess.run(self.client("mosquitto_pub", SERVER) + ["-t", topic, "-m", payload, *more], check=True, timeout=10)
 
-    def node(self, password: str | None = None, ca: str | None = None, scheme: str = "mqtts") -> Lines:
+    def node(self, password: str | None = None, ca: str | None = None, scheme: str = "mqtts",
+             readings: str = "") -> Lines:
         env = dict(os.environ, NX_USER=NODE, NX_PASSWORD=self.passwords[NODE] if password is None else password,
-                   NX_CA=ca or self.authority)
+                   NX_CA=ca or self.authority, NX_READINGS=readings)
         twin = Lines([str(self.twin), NODE, scheme, str(self.port)], env)
         self.addCleanup(twin.close)
         return twin
@@ -193,6 +194,27 @@ class NodeLinkBrokerTest(unittest.TestCase):
         self.assertEqual(self.results(heard, "r5", 2), [("ack", ""), ("done", "")])
         self.assertNotIn("restart", twin.drain(1.0))
         self.assertFalse([line for line in heard.drain(0.2) if '"correlation_id":"r4"' in line])
+
+    def test_readings_go_out_only_when_a_period_is_set(self) -> None:
+        heard = self.server_listens()
+        silent = self.node()
+        heard.wait_for(lambda text: text.startswith(f"nexuswave/{NODE}/node/health/report"))
+        time.sleep(2.0)
+        late = heard.drain(0.2)
+        self.assertFalse([line for line in late if "/audio/" in line or f"{NODE}/chain " in line])
+        silent.close()
+        where = f"nexuswave/{NODE}/chain"
+        # Only the node itself may clear what it retained.
+        self.addCleanup(subprocess.run, self.client("mosquitto_pub", NODE) + ["-t", where, "-n", "-r"], check=True, timeout=10)
+        twin = self.node(readings="1000")
+        topic, message = self.message(heard.wait_for(lambda text: text.startswith(f"nexuswave/{NODE}/audio/")))
+        self.assertEqual((topic, message["msg_type"]), (f"nexuswave/{NODE}/audio/mpx/status", "audio.mpx.status"))
+        self.assertEqual(message["payload"], {"node_id": NODE, "simulated": True,
+                                              "metrics": {"level_dbfs": -12.5, "clock_drift_ppm": 3}})
+        _, status = self.message(heard.wait_for(lambda text: text.startswith(where + " ")))
+        self.assertEqual(status["node_id"], NODE)
+        self.assertLess(abs(status["updated_ms"] - time.time() * 1000), 10000)
+        twin.close()
 
     def test_a_retained_order_is_not_carried_out(self) -> None:
         where = f"nexuswave/{NODE}/node/command"

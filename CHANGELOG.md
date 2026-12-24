@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- A node can publish its readings over MQTT, off by default (`mqtt readings <ms>` on the serial port): telemetry on the `audio/.../status` topics and the status of its audio chain on `chain`. Only what a node has measured goes out, and a simulated node marks it. Tried on a simulated node on a PC, against a real broker in CI; not on a board.
 - The HTTPS stand-in of the test of `tools/send_update.py` accepts TLS 1.2 or newer only.
 
 ## [0.0.3] - Secure web panel, broker link and package updates for the nodes
