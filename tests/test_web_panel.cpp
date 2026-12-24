@@ -45,6 +45,11 @@ struct SimHost : PanelHost {
     std::string pin_map() override { return "{\"pins\":[]}"; }
     bool may_restart() override { return restartable; }
     void restart() override { ++restarts; }
+    PanelView shown;
+    bool view(PanelView& out) override {
+        out = shown;
+        return !shown.readings.empty();
+    }
 };
 
 struct Bench {
@@ -118,6 +123,20 @@ static int nothing_without_a_session() {
     CHECK(bench.config.settings().node_id == "node-1" && bench.host.restarts == 0);
     bench.cookie = "nxs=00000000000000000000000000000000";
     CHECK(bench.get("/api/status").status == 401);
+    return 0;
+}
+
+static int readings_need_a_session_and_do_not_keep_it() {
+    Bench bench;
+    bench.set_password();
+    CHECK(bench.get("/api/readings").status == 401);
+    CHECK(bench.sign_in());
+    CHECK(bench.get("/api/readings").body == "{\"available\":false,\"simulated\":false,\"readings\":[]}");
+    bench.host.shown = {{{"forward_power_w", "300", "ok"}}, true};
+    CHECK(bench.get("/api/readings").body ==
+          "{\"available\":true,\"simulated\":true,\"readings\":[{\"name\":\"forward_power_w\",\"value\":\"300\",\"state\":\"ok\"}]}");
+    CHECK(bench.get("/api/readings", kSessionIdleMs).status == 200);
+    CHECK(bench.get("/api/readings", kSessionIdleMs + 1).status == 401);  // asking for them is not using the panel
     return 0;
 }
 
@@ -227,6 +246,7 @@ static int wrong_passwords_wait() {
 
 int main() {
     if (passwords() || no_password_from_the_factory() || nothing_without_a_session() || settings_and_restart() || sessions_end() ||
+        readings_need_a_session_and_do_not_keep_it() ||
         password_change() || wrong_passwords_wait() ||
         broker_address_is_for_the_serial_port() || an_image_needs_a_session()) {
         return 1;

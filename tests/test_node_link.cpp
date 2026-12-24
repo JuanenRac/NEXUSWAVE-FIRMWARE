@@ -269,9 +269,47 @@ void test_readings() {
     CHECK(load_mqtt_link(store).readings_ms == 0);
 }
 
+struct Alarming : NodeApp {
+    std::vector<NodeAlarm> found{{"swr_high", "critical", "Simulated: SWR 3.2", false}};
+    std::vector<NodeAlarm> alarms() override { return found; }
+};
+
+void test_alarms() {
+    Recorder client;
+    Alarming app;
+    NodeLink link("node-1", client, app);
+    const auto events = [&client] {
+        std::vector<std::string> out;
+        for (const Sent& sent : client.sent) {
+            if (sent.topic == "nexuswave/node-1/node/alarm/event") out.push_back(sent.payload);
+        }
+        client.sent.clear();
+        return out;
+    };
+    link.tick(1000, kNow);
+    CHECK(events().empty());  // nothing is said of an alarm that was never raised
+    link.on_connected(2000, kNow);
+    std::vector<std::string> sent = events();
+    CHECK(sent.size() == 1 && has(sent[0], "\"active\":false"));  // after a connection the present state is given
+    app.found[0].active = true;
+    link.tick(3000, kNow);
+    sent = events();
+    CHECK(sent.size() == 1 && has(sent[0], "\"payload\":{\"code\":\"swr_high\",\"severity\":\"critical\",\"active\":true,\"message\":\"Simulated: SWR 3.2\"}"));
+    link.tick(4000, kNow);
+    CHECK(events().empty());
+    app.found[0].active = false;
+    link.tick(5000, kNow);
+    sent = events();
+    CHECK(sent.size() == 1 && has(sent[0], "\"active\":false"));
+    app.found = {{"Bad code", "critical", "", true}, {"ok_code", "urgent", "", true}};
+    link.tick(6000, kNow);
+    CHECK(events().empty());
+}
+
 }  // namespace
 
 int main() {
+    test_alarms();
     test_json();
     test_secure_by_default();
     test_orders();

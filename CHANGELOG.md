@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Web panel: a section with the readings of the node, refreshed every 3 seconds, with a clear warning when they are simulated, and a new look in white, silver and blue. Eight languages. Asking for the readings does not keep a session alive. Tried on a PC, not on a board.
+- A node can now raise alarms over MQTT (`node.alarm.event`): sent when they change and again after each connection. `transmitter.status` is a new telemetry type of the nodes; the server does not take it yet.
 - A node can publish its readings over MQTT, off by default (`mqtt readings <ms>` on the serial port): telemetry on the `audio/.../status` topics and the status of its audio chain on `chain`. Only what a node has measured goes out, and a simulated node marks it. Tried on a simulated node on a PC, against a real broker in CI; not on a board.
 - The HTTPS stand-in of the test of `tools/send_update.py` accepts TLS 1.2 or newer only.
 - README (eight languages): the number of automated tests is the one the CI of main runs.
