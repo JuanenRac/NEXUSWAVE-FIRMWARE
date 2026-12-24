@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Serial console: a node can add its own commands, offered the lines that the common base does not know.
 ### Changed
 
 - The project manifest and the texts of the README files (eight languages) describe what the repository does today in place of calling it a skeleton.
