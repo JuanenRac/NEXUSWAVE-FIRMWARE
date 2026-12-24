@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The HTTPS stand-in of the test of `tools/send_update.py` accepts TLS 1.2 or newer only.
+
 ## [0.0.3] - Secure web panel, broker link and package updates for the nodes
 
 - A package sent to a node now arrives through the web panel (HTTPS, signed in), and the plain HTTP port 80 with `/status` and `/update` is gone. `tools/send_update.py` sends one from a computer and checks the certificate fingerprint first. `update_direct`, the signature and the newer version are still required.

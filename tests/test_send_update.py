@@ -64,6 +64,7 @@ class SendUpdate(unittest.TestCase):
                         "-keyout", str(key), "-out", str(certificate), "-days", "1", "-subj", "/CN=node-1"],
                        check=True, capture_output=True, env=environment)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(certificate, key)
         cls.fingerprint = hashlib.sha256(ssl.PEM_cert_to_DER_cert(certificate.read_text())).hexdigest()
         cls.server = HTTPServer(("127.0.0.1", 0), Panel)
