@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The project manifest and the texts of the README files (eight languages) describe what the repository does today in place of calling it a skeleton.
+
 - README (eight languages): the quick facts give the number of automated tests. The list of repositories includes NEXUSWAVE-IOS.
 - README in eight languages brought up to date with what is on `main`, generated from NEXUSWAVE-DOCS.
 
