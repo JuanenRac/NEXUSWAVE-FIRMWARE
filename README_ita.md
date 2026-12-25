@@ -25,23 +25,23 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-0284c7.svg" alt="License">
-  <img src="https://img.shields.io/badge/Version-0.0.4-1d4ed8.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.0.5-1d4ed8.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-94a3b8.svg" alt="Maturity">
 </p>
 
 ---
 
-**A che punto è:** versione 0.0.4. Finora ci sono i primi pezzi funzionanti, provati solo con test automatici su PC; le altre funzioni descritte sotto sono previste. Nulla è stato provato su hardware reale.
+**A che punto è:** versione 0.0.5. Finora ci sono i primi pezzi funzionanti, provati solo con test automatici su PC; le altre funzioni descritte sotto sono previste. Nulla è stato provato su hardware reale.
 
 | | |
 |---|---|
-| Test | 20 (`ctest`, `unittest`) |
+| Test | 21 (`ctest`, `unittest`) |
 
 ## Panoramica
 
 NEXUSWAVE è una piattaforma modulare di nodi, sottosistemi e strumenti per generare, elaborare, distribuire, sorvegliare e controllare la radiodiffusione FM analogica. Lavora con MPX in banda base; non genera né amplifica RF.
 
-La base che i nodi condivideranno: nomi dei topic MQTT, un controllo che rifiuta comandi scaduti o ripetuti e lo stato di salute. È pensata per essere provata prima su PC; ESP-IDF è la piattaforma proposta per il primo nodo. Oggi il nucleo portabile contiene, provati solo con test su PC: il costruttore dei topic, la protezione contro comandi scaduti o ripetuti, lo stato di salute e un modello della sequenza di avvio e del watchdog, che non usa timer né linee di reset. Ha anche la base comune che i nodi copiano: impostazioni conservate in due copie verificate, identità e stato, aggiornamenti firmati (con pacchetto diretto o dalle release di GitHub, entrambi disattivati per impostazione predefinita) con ripristino, più la parte ESP-IDF; nulla di ciò è stato eseguito su una scheda. La base consente inoltre a un nodo di generare allarmi e, disattivato per impostazione predefinita, di pubblicare le letture via MQTT; mostra le letture in un pannello web con un avviso quando sono simulate e conserva le impostazioni dell'audio di rete, vuote alla consegna. Provato su PC e su un nodo simulato con un broker reale, non su una scheda. Un nodo con simulazione consente all'amministratore connesso di accenderla e spegnerla nel pannello web. Ha anche le impostazioni di un nodo che controlla un trasmettitore: il controllo di potenza, spento alla consegna, e la potenza massima, non impostata.
+La base che i nodi condivideranno: nomi dei topic MQTT, un controllo che rifiuta comandi scaduti o ripetuti e lo stato di salute. È pensata per essere provata prima su PC; ESP-IDF è la piattaforma proposta per il primo nodo. Oggi il nucleo portabile contiene, provati solo con test su PC: il costruttore dei topic, la protezione contro comandi scaduti o ripetuti, lo stato di salute e un modello della sequenza di avvio e del watchdog, che non usa timer né linee di reset. Ha anche la base comune che i nodi copiano: impostazioni conservate in due copie verificate, identità e stato, aggiornamenti firmati (con pacchetto diretto o dalle release di GitHub, entrambi disattivati per impostazione predefinita) con ripristino, più la parte ESP-IDF; nulla di ciò è stato eseguito su una scheda. La base consente inoltre a un nodo di generare allarmi e, disattivato per impostazione predefinita, di pubblicare le letture via MQTT; mostra le letture in un pannello web con un avviso quando sono simulate e conserva le impostazioni dell'audio di rete, vuote alla consegna. Provato su PC e su un nodo simulato con un broker reale, non su una scheda. Un nodo con simulazione consente all'amministratore connesso di accenderla e spegnerla nel pannello web. Ha anche le impostazioni di un nodo che controlla un trasmettitore: il controllo di potenza, spento alla consegna, e la potenza massima, non impostata. Quel pannello web raggruppa le impostazioni per aree, con nomi in otto lingue e un elenco per tutto ciò che si attiva o disattiva; un nodo può offrire funzioni proprie che una sessione autenticata attiva, e quella che manda in onda un avviso si attiva solo dopo una conferma. Conserva inoltre le impostazioni di un orario di potenza per un nodo di trasmettitore, disattivato di fabbrica. Provato su un PC, non su una scheda.
 
 ## Stato del progetto
 
