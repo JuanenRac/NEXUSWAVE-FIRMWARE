@@ -173,6 +173,12 @@ static int timetable_settings() {
     CHECK(fresh.set("power_utc_offset_min", "-60") && fresh.set("power_utc_offset_min", "840"));
     CHECK(!fresh.set("power_utc_offset_min", "841") && !fresh.set("power_utc_offset_min", "-721"));
     CHECK(!fresh.set("power_utc_offset_min", "-") && !fresh.set("power_utc_offset_min", "1h"));
+    Settings fallback;
+    CHECK(fallback.power_fallback == "link" && fallback.power_fallback_delay_s == "300");
+    CHECK(fallback.set("power_fallback", "silent") && !fallback.set("power_fallback", "never"));
+    CHECK(fallback.set("power_fallback_delay_s", "60") && fallback.set("power_fallback_delay_s", "86400"));
+    CHECK(!fallback.set("power_fallback_delay_s", "59") && !fallback.set("power_fallback_delay_s", "86401"));
+    CHECK(!fallback.set("power_fallback_delay_s", "") && !fallback.set("power_fallback_delay_s", "-60"));
     // Every value at its longest is still read back.
     CHECK(fresh.set("mqtt_uri", "mqtts://" + std::string(120, 'a')) && fresh.set("node_id", std::string(32, 'n')));
     CHECK(fresh.set("ntp_server", std::string(64, 'n')) && fresh.set("github_owner", std::string(39, 'o')));

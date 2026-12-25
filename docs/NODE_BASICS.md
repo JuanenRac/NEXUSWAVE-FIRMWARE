@@ -34,6 +34,8 @@ An empty value keeps what the image was built with. These keys are also in the w
 | `power_schedule` | `0` | `1` lets a node that controls a transmitter follow its own power timetable, never above `max_power_w` |
 | `power_slots` | empty | the timetable: `HH:MM=watts` separated by commas, at most 12 steps, each one valid until the next |
 | `power_utc_offset_min` | `0` | minutes added to UTC for the local time of the timetable; summer time is not applied by itself |
+| `power_fallback` | `link` | when the node takes the server as gone and its timetable may act: `link`, the link with the broker is lost; `silent`, no order of the server arrives |
+| `power_fallback_delay_s` | `300` | how long that has to last, 60 to 86400 seconds |
 
 They are kept twice, with a revision and a SHA-256. A save writes over the older copy, a damaged copy is ignored, and keys that an image does not know are ignored, so an older image still reads them after a rollback.
 
