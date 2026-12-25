@@ -144,6 +144,14 @@ static int functions() {
     CHECK(refused.status == 400 && refused.body == "{\"error\":\"not_accepted\",\"reason\":\"not_a_switch\"}");
     CHECK(bench.post("/api/control", "{\"name\":\"uecp\"}").status == 400);
     CHECK(bench.post("/api/control", "[").status == 400);
+    // A warning goes on air only with the word of the person; taking it off needs none.
+    bench.host.functions.push_back({"ews_alarm", "choice", "off", {"off", "test", "alarm"}});
+    const PanelResponse unconfirmed = bench.post("/api/control", "{\"name\":\"ews_alarm\",\"value\":\"alarm\"}");
+    CHECK(unconfirmed.status == 400 && unconfirmed.body.find("confirmation_needed") != std::string::npos);
+    CHECK(bench.host.functions[1].value == "off");
+    CHECK(bench.post("/api/control", "{\"name\":\"ews_alarm\",\"value\":\"test\",\"confirm\":\"yes\"}").status == 200);
+    CHECK(bench.host.functions[1].value == "test");
+    CHECK(bench.post("/api/control", "{\"name\":\"ews_alarm\",\"value\":\"off\"}").status == 200);
     return 0;
 }
 
