@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Web panel of a node: with `update_github` on, a button looks for a newer release on GitHub at once and says how it went (`POST` and `GET /api/update/github`), in eight languages. Host tests only.
+- No update and no roll back starts while the node says that a restart would cut something.
 - Web panel of a node: every password field has a button that shows what is typed and hides it again.
 
 ## [0.0.5] - Grouped node settings, own functions and reserve power timetable
