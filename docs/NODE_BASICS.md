@@ -31,6 +31,9 @@ An empty value keeps what the image was built with. These keys are also in the w
 | `panel_sim` | `1` | `0` stops the web panel from switching the simulation of a node |
 | `power_control` | `0` | `1` takes power orders, on a node that controls a transmitter |
 | `max_power_w` | `0` | the most a power order may ask for, in watts; `0`: none set and no order is taken |
+| `power_schedule` | `0` | `1` lets a node that controls a transmitter follow its own power timetable, never above `max_power_w` |
+| `power_slots` | empty | the timetable: `HH:MM=watts` separated by commas, at most 12 steps, each one valid until the next |
+| `power_utc_offset_min` | `0` | minutes added to UTC for the local time of the timetable; summer time is not applied by itself |
 
 They are kept twice, with a revision and a SHA-256. A save writes over the older copy, a damaged copy is ignored, and keys that an image does not know are ignored, so an older image still reads them after a rollback.
 
@@ -89,6 +92,8 @@ It is the only port the node serves: 443, over HTTPS with a certificate that the
 The password is kept as a salted PBKDF2-HMAC-SHA256 record. The private key of the certificate and that record are in NVS, which is not encrypted on this board.
 
 The answers of the panel are in `core/web_panel.hpp` and are tried on a PC (`tests/test_web_panel.cpp`); the HTTPS server has been compiled and has not run on a board. To try it on one: flash, `panel password ...`, `set web_panel 1`, `reboot`, open `https://<address>/`, compare the fingerprint, sign in, change a setting, restart from the page and check that the setting holds.
+
+The settings are grouped by area, with a name in eight languages, and the ones that are on or off are chosen from a list. A node may also give the panel functions of its own (`panel_controls` and `set_control` of `NodeApp`): they are shown in a section above the settings, used at once and served only to a signed-in session (`GET /api/controls`, `POST /api/control` with `name` and `value`).
 
 ## Pin map
 

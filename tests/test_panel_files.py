@@ -59,6 +59,16 @@ class Panel(unittest.TestCase):
             if key not in ("tr", "td"):
                 self.assertIn(key, texts["en"])
 
+    def test_every_setting_has_a_name_and_a_place(self) -> None:
+        config = (PLATFORM.parents[1] / "core" / "node_config.hpp").read_text(encoding="utf-8")
+        keys = re.findall(r'\{"([a-z0-9_]+)", [a-z0-9_]+\}', config.split("values() const {", 1)[1].split("};", 1)[0])
+        self.assertGreater(len(keys), 25)
+        script = read("panel.js")
+        groups = script.split("const GROUPS = {", 1)[1].split("};", 1)[0]
+        for key in keys:
+            self.assertIn(f'"k_{key}"', script)
+            self.assertIn(f'"{key}"', groups)
+
     def test_the_page_has_no_inline_script_or_style(self) -> None:
         page = read("panel.html")
         self.assertNotRegex(page, r"<script>|<style|\sstyle=|\son\w+=")
