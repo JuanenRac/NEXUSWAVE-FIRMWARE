@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Web panel: a function that puts a warning on air is switched only after a confirmation, which the node asks for too. Texts for traffic messages and emergency warnings in eight languages.
+
 - Web panel: the settings are grouped by area (node and network, panel and updates, audio on the network, transmitter power) with names in eight languages, and everything that is on or off is chosen from a list. Tried on a PC, not on a board.
 - Web panel: a node can offer functions of its own that are switched or set there and used at once, only from a signed-in session.
 - New settings for the power timetable of a node that controls a transmitter: `power_schedule` (off), `power_slots` and `power_utc_offset_min`.

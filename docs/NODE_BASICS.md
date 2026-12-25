@@ -93,7 +93,7 @@ The password is kept as a salted PBKDF2-HMAC-SHA256 record. The private key of t
 
 The answers of the panel are in `core/web_panel.hpp` and are tried on a PC (`tests/test_web_panel.cpp`); the HTTPS server has been compiled and has not run on a board. To try it on one: flash, `panel password ...`, `set web_panel 1`, `reboot`, open `https://<address>/`, compare the fingerprint, sign in, change a setting, restart from the page and check that the setting holds.
 
-The settings are grouped by area, with a name in eight languages, and the ones that are on or off are chosen from a list. A node may also give the panel functions of its own (`panel_controls` and `set_control` of `NodeApp`): they are shown in a section above the settings, used at once and served only to a signed-in session (`GET /api/controls`, `POST /api/control` with `name` and `value`).
+The settings are grouped by area, with a name in eight languages, and the ones that are on or off are chosen from a list. A node may also give the panel functions of its own (`panel_controls` and `set_control` of `NodeApp`): they are shown in a section above the settings, used at once and served only to a signed-in session (`GET /api/controls`, `POST /api/control` with `name` and `value`). A function whose name ends in `_alarm` puts a warning on air: the page asks first, and the node refuses any value but `off` without `confirm: "yes"`.
 
 ## Pin map
 
