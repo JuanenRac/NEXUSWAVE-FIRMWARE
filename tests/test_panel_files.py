@@ -73,6 +73,13 @@ class Panel(unittest.TestCase):
         page = read("panel.html")
         self.assertNotRegex(page, r"<script>|<style|\sstyle=|\son\w+=")
 
+    def test_every_secret_field_has_an_eye(self) -> None:
+        script = read("panel.js")
+        # A password box is only ever made by field(), which gives it the button that shows and hides it.
+        self.assertIn('if (type === "password") eye(label, input);', script)
+        self.assertEqual(re.findall(r'\.type\s*=\s*"password"', script), [])
+        self.assertNotRegex(read("panel.html"), r'type="password"')
+
     def test_the_files_are_embedded(self) -> None:
         build = read("CMakeLists.txt")
         for name in ("panel.html", "panel.js", "panel.css", "pins_p4_eth.json"):
