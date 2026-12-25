@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- New settings `power_fallback` (`link`) and `power_fallback_delay_s` (300): when a node that controls a transmitter takes the server as gone.
+
 - Web panel: a function that puts a warning on air is switched only after a confirmation, which the node asks for too. Texts for traffic messages and emergency warnings in eight languages.
 
 - Web panel: the settings are grouped by area (node and network, panel and updates, audio on the network, transmitter power) with names in eight languages, and everything that is on or off is chosen from a list. Tried on a PC, not on a board.
