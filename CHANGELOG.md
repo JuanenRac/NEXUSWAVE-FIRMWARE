@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Web panel: the settings are grouped by area (node and network, panel and updates, audio on the network, transmitter power) with names in eight languages, and everything that is on or off is chosen from a list. Tried on a PC, not on a board.
+- Web panel: a node can offer functions of its own that are switched or set there and used at once, only from a signed-in session.
+- New settings for the power timetable of a node that controls a transmitter: `power_schedule` (off), `power_slots` and `power_utc_offset_min`.
+- The stored settings may take up to 2048 bytes. An older image reads at most 1024.
+
 ## [0.0.4] - Secure web panel, broker link and package updates for the nodes
 
 - Web panel: a node with a simulation offers it to the signed-in administrator, who switches it on and off there (`POST /api/sim`); off at every start, marked as simulated, and closed with `set panel_sim 0`. Eight languages. Tried on a PC, not on a board.

@@ -58,6 +58,17 @@ struct SimHost : PanelHost {
         }
         return false;
     }
+    std::vector<PanelControl> functions;
+    std::vector<PanelControl> controls() override { return functions; }
+    std::string set_control(const std::string& name, const std::string& value) override {
+        for (PanelControl& one : functions) {
+            if (one.name != name) continue;
+            if (one.kind == "switch" && value != "0" && value != "1") return "not_a_switch";
+            one.value = value;
+            return "";
+        }
+        return "unknown_control";
+    }
     PanelView shown;
     bool view(PanelView& out) override {
         out = shown;
@@ -113,6 +124,58 @@ static int simulation() {
     CHECK(fresh.set("max_power_w", "300") && fresh.max_power_w == "300");
     CHECK(!fresh.set("max_power_w", "100001") && !fresh.set("max_power_w", "-1") && !fresh.set("max_power_w", "1.5"));
     CHECK(!fresh.set("max_power_w", "") && !fresh.set("power_control", "yes"));
+    return 0;
+}
+
+// The functions of a node are seen and switched only from a signed-in session.
+static int functions() {
+    Bench bench;
+    bench.host.functions = {{"uecp", "switch", "0", {}}};
+    bench.set_password();
+    CHECK(bench.get("/api/controls").status == 401);
+    CHECK(bench.post("/api/control", "{\"name\":\"uecp\",\"value\":\"1\"}").status == 401);
+    CHECK(bench.host.functions[0].value == "0");
+    CHECK(bench.sign_in());
+    CHECK(bench.get("/api/controls").body ==
+          "{\"controls\":[{\"name\":\"uecp\",\"kind\":\"switch\",\"value\":\"0\",\"choices\":[]}]}");
+    CHECK(bench.post("/api/control", "{\"name\":\"uecp\",\"value\":\"1\"}").status == 200);
+    CHECK(bench.host.functions[0].value == "1");
+    const PanelResponse refused = bench.post("/api/control", "{\"name\":\"uecp\",\"value\":\"yes\"}");
+    CHECK(refused.status == 400 && refused.body == "{\"error\":\"not_accepted\",\"reason\":\"not_a_switch\"}");
+    CHECK(bench.post("/api/control", "{\"name\":\"uecp\"}").status == 400);
+    CHECK(bench.post("/api/control", "[").status == 400);
+    return 0;
+}
+
+// The power timetable of a node: its text, the local time and the worst case of the kept settings.
+static int timetable_settings() {
+    Settings fresh;
+    CHECK(fresh.power_schedule == "0" && fresh.power_slots.empty() && fresh.power_utc_offset_min == "0");
+    CHECK(fresh.set("power_schedule", "1") && !fresh.set("power_schedule", "on"));
+    CHECK(fresh.set("power_slots", "23:00=50,07:00=300") && fresh.set("power_slots", ""));
+    for (const char* bad : {"7:00=1", "24:00=1", "07:60=1", "07:00=", "07:00=1,", "07:00=1,07:00=2", "07:00=100001",
+                            "07:00 1", ",07:00=1"}) {
+        CHECK(!fresh.set("power_slots", bad));
+    }
+    std::vector<PowerSlot> slots;
+    CHECK(parse_power_slots("23:00=50,07:00=300", slots) && slots.size() == 2 && slots[0].minute == 420 && slots[0].watts == 300);
+    std::string many;
+    for (int hour = 0; hour < 13; ++hour) many += (hour ? "," : "") + std::string(hour < 10 ? "0" : "") + std::to_string(hour) + ":00=1";
+    CHECK(!parse_power_slots(many, slots) && slots.size() == 2);
+    CHECK(fresh.set("power_utc_offset_min", "-60") && fresh.set("power_utc_offset_min", "840"));
+    CHECK(!fresh.set("power_utc_offset_min", "841") && !fresh.set("power_utc_offset_min", "-721"));
+    CHECK(!fresh.set("power_utc_offset_min", "-") && !fresh.set("power_utc_offset_min", "1h"));
+    // Every value at its longest is still read back.
+    CHECK(fresh.set("mqtt_uri", "mqtts://" + std::string(120, 'a')) && fresh.set("node_id", std::string(32, 'n')));
+    CHECK(fresh.set("ntp_server", std::string(64, 'n')) && fresh.set("github_owner", std::string(39, 'o')));
+    CHECK(fresh.set("audio_sap_session", std::string(80, 's')));
+    CHECK(fresh.set("power_slots", many.substr(0, many.rfind(','))));
+    for (const char* key : {"ip_address", "ip_gateway", "ip_dns"}) CHECK(fresh.set(key, "192.168.100.100"));
+    CHECK(fresh.set("ip_netmask", "255.255.255.252") && fresh.set("audio_group", "239.100.100.100"));
+    CHECK(fresh.set("audio_group_b", "239.100.100.101"));
+    Settings read;
+    std::uint32_t revision = 0;
+    CHECK(decode_config(encode_config(fresh, 999999999), read, revision) && read.power_slots == fresh.power_slots);
     return 0;
 }
 
@@ -288,7 +351,8 @@ int main() {
     if (passwords() || no_password_from_the_factory() || nothing_without_a_session() || settings_and_restart() || sessions_end() ||
         readings_need_a_session_and_do_not_keep_it() ||
         password_change() || wrong_passwords_wait() ||
-        broker_address_is_for_the_serial_port() || an_image_needs_a_session() || simulation()) {
+        broker_address_is_for_the_serial_port() || an_image_needs_a_session() || simulation() || functions() ||
+        timetable_settings()) {
         return 1;
     }
     std::printf("web panel: ok\n");
