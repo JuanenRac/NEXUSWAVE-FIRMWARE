@@ -38,12 +38,26 @@ struct SimHost : PanelHost {
         for (std::size_t i = 0; i < length; ++i) out[i] = next++;
     }
     Identity identity() override { return {"nexuswave-test", "0.1.0", "sim", "node-1"}; }
-    Status status() override { return {}; }
+    Status status() override {
+        Status now;
+        now.github_updates = from_github;
+        return now;
+    }
     std::string address() override { return "192.0.2.10"; }
     std::vector<std::string> health_messages() override { return {"nothing_on_chip"}; }
     std::vector<std::string> capabilities() override { return {}; }
     std::string pin_map() override { return "{\"pins\":[]}"; }
     bool may_restart() override { return restartable; }
+    bool from_github = false;
+    bool looking = false;
+    int looks = 0;
+    bool check_github() override {
+        if (looking) return false;
+        looking = true;
+        ++looks;
+        return true;
+    }
+    std::string github_state() override { return looking ? "checking" : "idle"; }
     void restart() override { ++restarts; }
     std::vector<std::string> modes;
     std::string mode = "off";
@@ -124,6 +138,29 @@ static int simulation() {
     CHECK(fresh.set("max_power_w", "300") && fresh.max_power_w == "300");
     CHECK(!fresh.set("max_power_w", "100001") && !fresh.set("max_power_w", "-1") && !fresh.set("max_power_w", "1.5"));
     CHECK(!fresh.set("max_power_w", "") && !fresh.set("power_control", "yes"));
+    return 0;
+}
+
+// The look on GitHub is asked only from a signed-in session, with update_github on and while a restart is safe.
+static int github() {
+    Bench bench;
+    bench.host.from_github = true;
+    bench.set_password();
+    CHECK(bench.post("/api/update/github", "{}").status == 401);
+    CHECK(bench.get("/api/update/github").status == 401);
+    CHECK(bench.sign_in());
+    bench.host.from_github = false;
+    CHECK(bench.post("/api/update/github", "{}").body == "{\"error\":\"update_refused\",\"reason\":\"disabled\"}");
+    bench.host.from_github = true;
+    bench.host.restartable = false;
+    CHECK(bench.post("/api/update/github", "{}").status == 409);
+    CHECK(bench.host.looks == 0);
+    bench.host.restartable = true;
+    CHECK(bench.get("/api/update/github").body == "{\"state\":\"idle\"}");
+    CHECK(bench.post("/api/update/github", "{}").status == 200);
+    CHECK(bench.get("/api/update/github").body == "{\"state\":\"checking\"}");
+    CHECK(bench.post("/api/update/github", "{}").status == 409);
+    CHECK(bench.host.looks == 1);
     return 0;
 }
 
@@ -365,7 +402,7 @@ int main() {
     if (passwords() || no_password_from_the_factory() || nothing_without_a_session() || settings_and_restart() || sessions_end() ||
         readings_need_a_session_and_do_not_keep_it() ||
         password_change() || wrong_passwords_wait() ||
-        broker_address_is_for_the_serial_port() || an_image_needs_a_session() || simulation() || functions() ||
+        broker_address_is_for_the_serial_port() || an_image_needs_a_session() || simulation() || functions() || github() ||
         timetable_settings()) {
         return 1;
     }
