@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [Unreleased]
+
+- Web panel of a node: every password field has a button that shows what is typed and hides it again.
 
 ## [0.0.5] - Grouped node settings, own functions and reserve power timetable
 
