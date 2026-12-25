@@ -25,23 +25,23 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-0284c7.svg" alt="License">
-  <img src="https://img.shields.io/badge/Version-0.0.4-1d4ed8.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.0.5-1d4ed8.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-94a3b8.svg" alt="Maturity">
 </p>
 
 ---
 
-**Dónde está:** versión 0.0.4. Por ahora hay unas primeras piezas que funcionan, probadas solo con pruebas automáticas en un PC; el resto de las funciones de abajo están previstas. Nada se ha probado en hardware real.
+**Dónde está:** versión 0.0.5. Por ahora hay unas primeras piezas que funcionan, probadas solo con pruebas automáticas en un PC; el resto de las funciones de abajo están previstas. Nada se ha probado en hardware real.
 
 | | |
 |---|---|
-| Pruebas | 20 (`ctest`, `unittest`) |
+| Pruebas | 21 (`ctest`, `unittest`) |
 
 ## Resumen
 
 NEXUSWAVE es una plataforma modular de nodos, subsistemas y herramientas para generar, procesar, distribuir, supervisar y controlar radiodifusión FM analógica. Trabaja con MPX en banda base; no genera ni amplifica RF.
 
-La base que compartirán los nodos: nombres de topics MQTT, un control que rechaza comandos caducados o repetidos y el estado de salud. Está pensada para probarse primero en PC; ESP-IDF es la plataforma propuesta para el primer nodo. Hoy el núcleo portable tiene, probado solo con pruebas en el PC: el constructor de topics, la guarda contra órdenes caducadas o repetidas, el estado de salud y un modelo de la secuencia de arranque y del perro guardián, que no usa ningún temporizador ni línea de reinicio. Tiene además la base común que copian los nodos: ajustes guardados en dos copias comprobadas, identidad y estado, y actualizaciones firmadas (por paquete directo o desde releases de GitHub, las dos apagadas por defecto) con vuelta atrás, más su parte de ESP-IDF; nada de ello se ha ejecutado en una placa. La base permite además que un nodo levante alarmas y, apagado por defecto, publique sus lecturas por MQTT; enseña las lecturas en un panel web con un aviso cuando son simuladas y guarda los ajustes de audio en red, vacíos de fábrica. Probado en un PC y en un nodo simulado contra un broker real, no en una placa. Un nodo con simulación deja que el administrador con sesión la encienda y apague en el panel web. Tiene además los ajustes de un nodo que controla un transmisor: el control de potencia, apagado de fábrica, y la potencia máxima, sin fijar.
+La base que compartirán los nodos: nombres de topics MQTT, un control que rechaza comandos caducados o repetidos y el estado de salud. Está pensada para probarse primero en PC; ESP-IDF es la plataforma propuesta para el primer nodo. Hoy el núcleo portable tiene, probado solo con pruebas en el PC: el constructor de topics, la guarda contra órdenes caducadas o repetidas, el estado de salud y un modelo de la secuencia de arranque y del perro guardián, que no usa ningún temporizador ni línea de reinicio. Tiene además la base común que copian los nodos: ajustes guardados en dos copias comprobadas, identidad y estado, y actualizaciones firmadas (por paquete directo o desde releases de GitHub, las dos apagadas por defecto) con vuelta atrás, más su parte de ESP-IDF; nada de ello se ha ejecutado en una placa. La base permite además que un nodo levante alarmas y, apagado por defecto, publique sus lecturas por MQTT; enseña las lecturas en un panel web con un aviso cuando son simuladas y guarda los ajustes de audio en red, vacíos de fábrica. Probado en un PC y en un nodo simulado contra un broker real, no en una placa. Un nodo con simulación deja que el administrador con sesión la encienda y apague en el panel web. Tiene además los ajustes de un nodo que controla un transmisor: el control de potencia, apagado de fábrica, y la potencia máxima, sin fijar. Ese panel web agrupa los ajustes por áreas, con nombres en ocho idiomas y una lista para todo lo que se activa o desactiva; un nodo puede ofrecer funciones propias que activa una sesión iniciada, y la que pone un aviso en antena solo se activa tras una confirmación. También guarda los ajustes de un horario de potencia para un nodo de transmisor, apagado de fábrica. Probado en un PC, no en una placa.
 
 ## Estado del proyecto
 

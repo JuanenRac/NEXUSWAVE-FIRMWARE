@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.0.5] - Grouped node settings, own functions and reserve power timetable
+
 - New settings `power_fallback` (`link`) and `power_fallback_delay_s` (300): when a node that controls a transmitter takes the server as gone.
 
 - Web panel: a function that puts a warning on air is switched only after a confirmation, which the node asks for too. Texts for traffic messages and emergency warnings in eight languages.

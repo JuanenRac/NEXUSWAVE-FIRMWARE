@@ -25,23 +25,23 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-0284c7.svg" alt="License">
-  <img src="https://img.shields.io/badge/Version-0.0.4-1d4ed8.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.0.5-1d4ed8.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-94a3b8.svg" alt="Maturity">
 </p>
 
 ---
 
-**Stand:** Version 0.0.4. Bisher gibt es erste funktionierende Teile, nur mit automatischen Tests am PC erprobt; die übrigen unten beschriebenen Funktionen sind geplant. Nichts wurde auf echter Hardware erprobt.
+**Stand:** Version 0.0.5. Bisher gibt es erste funktionierende Teile, nur mit automatischen Tests am PC erprobt; die übrigen unten beschriebenen Funktionen sind geplant. Nichts wurde auf echter Hardware erprobt.
 
 | | |
 |---|---|
-| Tests | 20 (`ctest`, `unittest`) |
+| Tests | 21 (`ctest`, `unittest`) |
 
 ## Überblick
 
 NEXUSWAVE ist eine modulare Plattform aus Knoten, Teilsystemen und Werkzeugen, um analogen UKW-Rundfunk zu erzeugen, zu verarbeiten, zu verteilen, zu überwachen und zu steuern. Sie arbeitet mit MPX im Basisband; sie erzeugt und verstärkt kein HF-Signal.
 
-Die Basis, die die Knoten teilen werden: MQTT-Topic-Namen, eine Prüfung, die abgelaufene oder doppelte Befehle ablehnt, und der Zustand. Sie wird zuerst auf dem PC getestet; ESP-IDF ist die vorgeschlagene Plattform für den ersten Knoten. Heute hat der portable Kern, nur mit Tests am PC erprobt: den Topic-Bilder, die Abwehr abgelaufener oder wiederholter Befehle, den Gesundheitszustand und ein Modell der Startfolge und des Watchdogs, das weder Timer noch Reset-Leitung nutzt. Außerdem enthält es die gemeinsame Basis, die die Knoten kopieren: Einstellungen in zwei geprüften Kopien, Identität und Zustand sowie signierte Aktualisierungen (als direktes Paket oder aus GitHub-Releases, beide standardmäßig aus) mit Rücksprung, dazu die ESP-IDF-Seite; nichts davon lief auf einer Platine. Die Basis lässt einen Knoten außerdem Alarme auslösen und, standardmäßig aus, seine Messwerte über MQTT veröffentlichen, zeigt die Messwerte in einem Webpanel mit einer Warnung, wenn sie simuliert sind, und speichert die Einstellungen für Netzwerk-Audio, ab Werk leer. Am PC und an einem simulierten Knoten gegen einen echten Broker erprobt, nicht auf einer Platine. Ein Knoten mit Simulation lässt den angemeldeten Administrator sie im Webpanel ein- und ausschalten. Außerdem gibt es die Einstellungen eines Knotens, der einen Sender steuert: die Leistungssteuerung, ab Werk aus, und die Höchstleistung, nicht gesetzt.
+Die Basis, die die Knoten teilen werden: MQTT-Topic-Namen, eine Prüfung, die abgelaufene oder doppelte Befehle ablehnt, und der Zustand. Sie wird zuerst auf dem PC getestet; ESP-IDF ist die vorgeschlagene Plattform für den ersten Knoten. Heute hat der portable Kern, nur mit Tests am PC erprobt: den Topic-Bilder, die Abwehr abgelaufener oder wiederholter Befehle, den Gesundheitszustand und ein Modell der Startfolge und des Watchdogs, das weder Timer noch Reset-Leitung nutzt. Außerdem enthält es die gemeinsame Basis, die die Knoten kopieren: Einstellungen in zwei geprüften Kopien, Identität und Zustand sowie signierte Aktualisierungen (als direktes Paket oder aus GitHub-Releases, beide standardmäßig aus) mit Rücksprung, dazu die ESP-IDF-Seite; nichts davon lief auf einer Platine. Die Basis lässt einen Knoten außerdem Alarme auslösen und, standardmäßig aus, seine Messwerte über MQTT veröffentlichen, zeigt die Messwerte in einem Webpanel mit einer Warnung, wenn sie simuliert sind, und speichert die Einstellungen für Netzwerk-Audio, ab Werk leer. Am PC und an einem simulierten Knoten gegen einen echten Broker erprobt, nicht auf einer Platine. Ein Knoten mit Simulation lässt den angemeldeten Administrator sie im Webpanel ein- und ausschalten. Außerdem gibt es die Einstellungen eines Knotens, der einen Sender steuert: die Leistungssteuerung, ab Werk aus, und die Höchstleistung, nicht gesetzt. Dieses Web-Panel gruppiert die Einstellungen nach Bereichen, mit Namen in acht Sprachen und einer Auswahlliste für alles, was ein- oder ausgeschaltet wird; ein Knoten kann eigene Funktionen anbieten, die eine angemeldete Sitzung schaltet, und eine, die eine Warnung auf Sendung bringt, wird erst nach einer Bestätigung geschaltet. Außerdem speichert es die Einstellungen eines Leistungszeitplans für einen Senderknoten, ab Werk ausgeschaltet. Am PC erprobt, nicht auf einer Platine.
 
 ## Projektstatus
 

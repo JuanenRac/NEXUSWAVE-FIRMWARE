@@ -25,23 +25,23 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-0284c7.svg" alt="License">
-  <img src="https://img.shields.io/badge/Version-0.0.4-1d4ed8.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.0.5-1d4ed8.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-94a3b8.svg" alt="Maturity">
 </p>
 
 ---
 
-**Ponto da situação:** versão 0.0.4. Por agora, há umas primeiras peças que funcionam, experimentadas apenas com testes automáticos num PC; as restantes funções descritas abaixo estão previstas. Nada foi experimentado em hardware real.
+**Ponto da situação:** versão 0.0.5. Por agora, há umas primeiras peças que funcionam, experimentadas apenas com testes automáticos num PC; as restantes funções descritas abaixo estão previstas. Nada foi experimentado em hardware real.
 
 | | |
 |---|---|
-| Testes | 20 (`ctest`, `unittest`) |
+| Testes | 21 (`ctest`, `unittest`) |
 
 ## Resumo
 
 O NEXUSWAVE é uma plataforma modular de nós, subsistemas e ferramentas para gerar, processar, distribuir, supervisionar e controlar a radiodifusão FM analógica. Trabalha com MPX em banda base; não gera nem amplifica RF.
 
-A base que os nós vão partilhar: nomes dos tópicos MQTT, um controlo que recusa comandos expirados ou repetidos e o estado de saúde. Foi pensada para ser testada primeiro no PC; ESP-IDF é a plataforma proposta para o primeiro nó. Hoje o núcleo portável tem, experimentado apenas com testes no PC: o construtor de tópicos, a proteção contra ordens expiradas ou repetidas, o estado de saúde e um modelo da sequência de arranque e do watchdog, que não usa temporizador nem linha de reinício. Tem ainda a base comum que os nós copiam: definições guardadas em duas cópias verificadas, identidade e estado, e atualizações assinadas (por pacote direto ou a partir das releases do GitHub, ambas desligadas por predefinição) com reposição, além da parte de ESP-IDF; nada disto foi executado numa placa. A base permite ainda que um nó levante alarmes e, desligado por predefinição, publique as suas leituras por MQTT; mostra as leituras num painel web com um aviso quando são simuladas e guarda as definições de áudio em rede, vazias de origem. Experimentado num PC e num nó simulado contra um broker real, não numa placa. Um nó com simulação permite ao administrador com sessão ligá-la e desligá-la no painel web. Tem ainda as definições de um nó que controla um emissor: o controlo de potência, desligado de origem, e a potência máxima, por definir.
+A base que os nós vão partilhar: nomes dos tópicos MQTT, um controlo que recusa comandos expirados ou repetidos e o estado de saúde. Foi pensada para ser testada primeiro no PC; ESP-IDF é a plataforma proposta para o primeiro nó. Hoje o núcleo portável tem, experimentado apenas com testes no PC: o construtor de tópicos, a proteção contra ordens expiradas ou repetidas, o estado de saúde e um modelo da sequência de arranque e do watchdog, que não usa temporizador nem linha de reinício. Tem ainda a base comum que os nós copiam: definições guardadas em duas cópias verificadas, identidade e estado, e atualizações assinadas (por pacote direto ou a partir das releases do GitHub, ambas desligadas por predefinição) com reposição, além da parte de ESP-IDF; nada disto foi executado numa placa. A base permite ainda que um nó levante alarmes e, desligado por predefinição, publique as suas leituras por MQTT; mostra as leituras num painel web com um aviso quando são simuladas e guarda as definições de áudio em rede, vazias de origem. Experimentado num PC e num nó simulado contra um broker real, não numa placa. Um nó com simulação permite ao administrador com sessão ligá-la e desligá-la no painel web. Tem ainda as definições de um nó que controla um emissor: o controlo de potência, desligado de origem, e a potência máxima, por definir. Esse painel web agrupa as definições por áreas, com nomes em oito línguas e uma lista para tudo o que se liga ou desliga; um nó pode oferecer funções próprias que uma sessão iniciada liga, e a que põe um aviso no ar só é ligada após uma confirmação. Guarda ainda as definições de um horário de potência para um nó de transmissor, desligado de fábrica. Experimentado num PC, não numa placa.
 
 ## Estado do projeto
 
