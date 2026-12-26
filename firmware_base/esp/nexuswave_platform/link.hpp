@@ -16,4 +16,10 @@ void add_link_commands();
 // With ntp_server set, asks it for the time. app must live as long as the node; nullptr: the common orders only.
 void start_link(const Settings& settings, Health health, NodeApp* app);
 
+// `readings` and `sim [mode]` on the serial port, from what the node gives its web panel.
+void add_app_commands(NodeApp& app);
+
+// The link with the broker now; off until start_link has made one.
+BrokerState broker_state();
+
 }  // namespace nexuswave::esp

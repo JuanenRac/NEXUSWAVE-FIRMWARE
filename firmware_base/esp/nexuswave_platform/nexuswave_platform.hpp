@@ -32,6 +32,7 @@ public:
     void abort() override;
     bool confirm() override;
     bool revert() override;
+    bool rejected_before(const std::string& version) override;
 
 private:
     const esp_partition_t* target_ = nullptr;

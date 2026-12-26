@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -73,8 +74,24 @@ inline UpdatePolicy policy_of(const Settings& settings) {
     return policy;
 }
 
-// Nothing is asked to GitHub while the policy does not allow it.
-inline UpdateResult update_from_github(Updater& updater, ReleaseFetcher& fetcher, const std::string& owner) {
+constexpr std::uint32_t kGithubRetryS = 900;
+
+// How long the node waits before its next look. When GitHub could not be asked or the download failed it tries again
+// after 15 minutes, then twice as long each time, never longer than the period. failures is kept by the caller.
+inline std::uint32_t github_wait_s(UpdateResult last, unsigned& failures, std::uint32_t period_s) {
+    if (last != UpdateResult::kNoRelease && last != UpdateResult::kReadFailed) {
+        failures = 0;
+        return period_s;
+    }
+    const std::uint32_t wait = kGithubRetryS << (failures < 8 ? failures : 8);
+    if (failures < 8) ++failures;
+    return wait < period_s ? wait : period_s;
+}
+
+// Nothing is asked to GitHub while the policy does not allow it. by_itself is true for the look the node makes on its own:
+// it does not take again a version it has left. A person who asks for it gets it.
+inline UpdateResult update_from_github(Updater& updater, ReleaseFetcher& fetcher, const std::string& owner,
+                                       bool by_itself = false) {
     const UpdateResult allowed = updater.may_update(UpdateSource::kGithub);
     if (allowed != UpdateResult::kOk) return allowed;
     const RunningImage& running = updater.running();
@@ -85,6 +102,7 @@ inline UpdateResult update_from_github(Updater& updater, ReleaseFetcher& fetcher
         return UpdateResult::kNoRelease;
     }
     if (!is_newer(choice.version, running.version)) return UpdateResult::kNotNewer;
+    if (by_itself && updater.rejected_before(choice.version)) return UpdateResult::kRolledBackBefore;
     std::string signature;
     Reader reader;
     if (!fetcher.fetch_text(choice.signature_url, kMaxSignatureBytes, signature)) return UpdateResult::kReadFailed;

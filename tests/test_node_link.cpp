@@ -11,6 +11,7 @@
 #include "mqtt_link.hpp"
 #include "node_config.hpp"
 #include "node_link.hpp"
+#include "console.hpp"
 
 using namespace nexuswave;
 
@@ -306,9 +307,67 @@ void test_alarms() {
     CHECK(events().empty());
 }
 
+struct Bench : NodeApp {
+    PanelView shown;
+    std::string mode = "off";
+    std::vector<std::string> modes;
+    bool panel_view(PanelView& out) override {
+        out = shown;
+        return !shown.readings.empty();
+    }
+    std::vector<std::string> sim_modes() override { return modes; }
+    std::string sim_mode() override { return mode; }
+    bool set_sim(const std::string& wanted) override {
+        for (const std::string& known : modes) {
+            if (known == wanted) {
+                mode = wanted;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+
+void test_serial_commands_of_any_node() {
+    Bench app;
+    std::string answer;
+    CHECK(app_command("readings", app, answer) && has(answer, "no readings"));
+    CHECK(app_command("sim normal", app, answer) && has(answer, "no simulation"));
+    CHECK(!app_command("simulate", app, answer) && !app_command("reading", app, answer));
+    app.shown = {{{"path_a", "down", "alarm"}, {"level_dbfs", "-6.0", ""}}, false};
+    CHECK(app_command("readings", app, answer) && answer == "path_a=down [alarm]\nlevel_dbfs=-6.0\n");
+    app.shown.simulated = true;
+    CHECK(app_command("readings", app, answer) && answer.rfind("SIMULATED", 0) == 0);
+    app.modes = {"off", "normal"};
+    CHECK(app_command("sim", app, answer) && answer == "sim=off\nsim off | normal");
+    CHECK(app_command("sim hot", app, answer) && app.mode == "off" && has(answer, "off | normal"));
+    CHECK(app_command("sim normal", app, answer) && app.mode == "normal" && has(answer, "SIMULATED"));
+    CHECK(app_command("sim off", app, answer) && app.mode == "off" && answer == "simulation off");
+}
+
+void test_broker_state() {
+    Recorder client;
+    App app;
+    NodeLink link("node-1", client, app);
+    CHECK(link.broker().state == "waiting" && link.broker().drops == 0);
+    link.on_disconnected();  // never connected: nothing was lost
+    CHECK(link.broker().drops == 0);
+    link.on_connected(1000, kNow);
+    CHECK(link.broker().state == "connected");
+    link.on_disconnected();
+    link.on_disconnected();
+    CHECK(link.broker().state == "waiting" && link.broker().drops == 1);
+    link.on_connected(2000, kNow);
+    link.on_disconnected();
+    CHECK(link.broker().drops == 2);
+    CHECK(BrokerState{}.state == "off");
+}
+
 }  // namespace
 
 int main() {
+    test_serial_commands_of_any_node();
+    test_broker_state();
     test_alarms();
     test_json();
     test_secure_by_default();

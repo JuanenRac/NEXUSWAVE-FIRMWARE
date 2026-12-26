@@ -142,9 +142,52 @@ void releases_without_the_two_files() {
     CHECK(!choose_release(github.release, "JuanenRac", "nexuswave-other", "sim", choice));
 }
 
+// An image that failed its self-test, or that a person went back from, is not taken again by the node itself.
+void a_version_that_was_left() {
+    for (const bool by_hand : {false, true}) {
+        SimSlots slots;
+        slots.versions[1] = "0.2.0";
+        Updater updater(slots, kRunning, kTestKeyHex);
+        UpdatePolicy policy;
+        policy.github = true;
+        updater.set_policy(policy);
+        Github github;
+        CHECK(update_from_github(updater, github, "JuanenRac", true) == UpdateResult::kOk);
+        slots.reboot();
+        CHECK(slots.running == 1);
+        if (by_hand) {
+            CHECK(slots.confirm());
+            CHECK(updater.revert() == UpdateResult::kOk);
+        }
+        slots.reboot();  // without a confirmation the bootloader goes back by itself
+        CHECK(slots.running == 0);
+        const int opened = github.opened;
+        CHECK(update_from_github(updater, github, "JuanenRac", true) == UpdateResult::kRolledBackBefore);
+        CHECK(github.opened == opened);
+        // A person who asks for it gets it.
+        CHECK(update_from_github(updater, github, "JuanenRac") == UpdateResult::kOk);
+    }
+    CHECK(std::string(update_result_name(UpdateResult::kRolledBackBefore)) == "rolled_back_before");
+}
+
+void a_look_that_fails_is_tried_again_sooner() {
+    constexpr std::uint32_t kDay = 86400;
+    unsigned failures = 0;
+    CHECK(github_wait_s(UpdateResult::kNoRelease, failures, kDay) == 900);
+    CHECK(github_wait_s(UpdateResult::kReadFailed, failures, kDay) == 1800);
+    CHECK(github_wait_s(UpdateResult::kNoRelease, failures, kDay) == 3600);
+    for (int i = 0; i < 40; ++i) CHECK(github_wait_s(UpdateResult::kNoRelease, failures, kDay) <= kDay);
+    CHECK(github_wait_s(UpdateResult::kNoRelease, failures, kDay) == kDay);
+    CHECK(github_wait_s(UpdateResult::kNotNewer, failures, kDay) == kDay && failures == 0);
+    CHECK(github_wait_s(UpdateResult::kReadFailed, failures, 600) == 600);
+    CHECK(github_wait_s(UpdateResult::kBadSignature, failures, kDay) == kDay);
+}
+
 }  // namespace
 
 int main() {
+    a_version_that_was_left();
+    a_look_that_fails_is_tried_again_sooner();
     failed_requests();
     cuts_and_damage();
     releases_without_the_two_files();

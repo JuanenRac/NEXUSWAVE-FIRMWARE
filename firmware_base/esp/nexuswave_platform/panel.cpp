@@ -19,6 +19,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "link.hpp"
 #include "mbedtls/ctr_drbg.h"
 #include "mbedtls/ecp.h"
 #include "mbedtls/entropy.h"
@@ -118,6 +119,8 @@ public:
     void use_github(PanelGithub github) { github_ = std::move(github); }
     bool check_github() override { return github_.start && github_.start(); }
     std::string github_state() override { return github_.state ? github_.state() : "idle"; }
+    BrokerState broker() override { return broker_state(); }
+    std::string revert() override { return github_.go_back ? github_.go_back() : "image_rejected"; }
     bool may_restart() override { return app_ == nullptr || app_->may_restart(); }
     void restart() override {
         xTaskCreate(

@@ -41,6 +41,7 @@ struct SimHost : PanelHost {
     Status status() override {
         Status now;
         now.github_updates = from_github;
+        now.direct_updates = direct;
         return now;
     }
     std::string address() override { return "192.0.2.10"; }
@@ -48,6 +49,15 @@ struct SimHost : PanelHost {
     std::vector<std::string> capabilities() override { return {}; }
     std::string pin_map() override { return "{\"pins\":[]}"; }
     bool may_restart() override { return restartable; }
+    BrokerState link;
+    BrokerState broker() override { return link; }
+    std::string back = "ok";
+    int reverts = 0;
+    std::string revert() override {
+        ++reverts;
+        return back;
+    }
+    bool direct = false;
     bool from_github = false;
     bool looking = false;
     int looks = 0;
@@ -161,6 +171,44 @@ static int github() {
     CHECK(bench.get("/api/update/github").body == "{\"state\":\"checking\"}");
     CHECK(bench.post("/api/update/github", "{}").status == 409);
     CHECK(bench.host.looks == 1);
+    return 0;
+}
+
+// Back to the previous image: a session, an update switch, the word of the person and a safe moment.
+static int go_back() {
+    Bench bench;
+    bench.set_password();
+    const std::string yes = "{\"confirm\":\"yes\"}";
+    CHECK(bench.post("/api/update/revert", yes).status == 401);
+    CHECK(bench.sign_in());
+    CHECK(bench.post("/api/update/revert", yes).body == "{\"error\":\"update_refused\",\"reason\":\"disabled\"}");
+    bench.host.direct = true;
+    for (const char* body : {"{}", "{\"confirm\":\"no\"}", "["}) {
+        CHECK(bench.post("/api/update/revert", body).status == 400);
+    }
+    bench.host.restartable = false;
+    CHECK(bench.post("/api/update/revert", yes).status == 409);
+    CHECK(bench.host.reverts == 0);
+    bench.host.restartable = true;
+    bench.host.back = "busy";
+    CHECK(bench.post("/api/update/revert", yes).body == "{\"error\":\"busy\"}");
+    bench.host.back = "image_rejected";
+    CHECK(bench.post("/api/update/revert", yes).status == 403 && bench.host.restarts == 0);
+    bench.host.direct = false;
+    bench.host.from_github = true;
+    bench.host.back = "ok";
+    CHECK(bench.post("/api/update/revert", yes).status == 200 && bench.host.restarts == 1);
+    return 0;
+}
+
+// The status says whether the node is joined to the server and how often it lost it.
+static int broker_in_the_status() {
+    Bench bench;
+    bench.set_password();
+    CHECK(bench.sign_in());
+    CHECK(bench.get("/api/status").body.find("\"broker\":{\"state\":\"off\",\"drops\":0}}") != std::string::npos);
+    bench.host.link = {"waiting", 3};
+    CHECK(bench.get("/api/status").body.find("\"broker\":{\"state\":\"waiting\",\"drops\":3}}") != std::string::npos);
     return 0;
 }
 
@@ -405,7 +453,8 @@ int main() {
     if (passwords() || no_password_from_the_factory() || nothing_without_a_session() || settings_and_restart() || sessions_end() ||
         readings_need_a_session_and_do_not_keep_it() ||
         password_change() || wrong_passwords_wait() ||
-        broker_address_is_for_the_serial_port() || an_image_needs_a_session() || simulation() || functions() || github() ||
+        broker_address_is_for_the_serial_port() || an_image_needs_a_session() || simulation() || functions() || github() || go_back() ||
+        broker_in_the_status() ||
         timetable_settings()) {
         return 1;
     }

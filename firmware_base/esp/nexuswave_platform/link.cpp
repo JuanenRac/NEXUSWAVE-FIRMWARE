@@ -86,6 +86,8 @@ class Link {
 public:
     Link(const Settings& settings, NodeApp& app) : node_id_(settings.node_id), link_(node_id_, client_, app) {}
 
+    BrokerState broker() const { return link_.broker(); }
+
     void start(const std::string& uri, const MqttLinkSettings& security, Health health) {
         security_ = security;  // the client is handed pointers into it
         link_.set_health(health);
@@ -131,6 +133,7 @@ private:
             link->connected_ = true;
         } else if (id == MQTT_EVENT_DISCONNECTED) {
             link->connected_ = false;
+            link->link_.on_disconnected();
         } else if (id == MQTT_EVENT_DATA) {
             if (event->data_len != event->total_data_len) return;  // a cut message is not an order
             link->link_.on_message(std::string(event->topic, static_cast<std::size_t>(event->topic_len)),
@@ -158,7 +161,21 @@ private:
     std::atomic<bool> connected_{false};
 };
 
+std::atomic<const Link*> g_link{nullptr};
+
 }  // namespace
+
+BrokerState broker_state() {
+    const Link* link = g_link;
+    return link != nullptr ? link->broker() : BrokerState{};
+}
+
+void add_app_commands(NodeApp& app) {
+    static const NodeCommands own = node_commands();
+    node_commands() = [&app](const std::string& line, std::string& answer) {
+        return (own && own(line, answer)) || app_command(line, app, answer);
+    };
+}
 
 void add_link_commands() {
     static MqttLinkConsole console(mqtt_store());
@@ -189,6 +206,7 @@ void start_link(const Settings& settings, Health health, NodeApp* app) {
     static NodeApp common;
     static Link link(settings, app != nullptr ? *app : common);
     link.start(settings.mqtt_uri, security, health);
+    g_link = &link;
 }
 
 }  // namespace nexuswave::esp

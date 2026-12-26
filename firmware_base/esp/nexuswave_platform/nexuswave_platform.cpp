@@ -21,6 +21,7 @@ namespace {
 
 constexpr const char* kTag = "nexuswave";
 constexpr const char* kNamespace = "nexuswave";
+constexpr const char* kLeftKey = "left_version";
 constexpr std::size_t kMaxReleaseBytes = 32 * 1024;
 
 const char* slot_key(int slot) { return slot == 0 ? "config0" : "config1"; }
@@ -78,7 +79,29 @@ bool OtaSlots::confirm() { return esp_ota_mark_app_valid_cancel_rollback() == ES
 
 bool OtaSlots::revert() {
     const esp_partition_t* other = esp_ota_get_next_update_partition(nullptr);
-    return other != nullptr && esp_ota_set_boot_partition(other) == ESP_OK;  // it verifies the image first
+    if (other == nullptr || esp_ota_set_boot_partition(other) != ESP_OK) return false;  // it verifies the image first
+    nvs_handle_t handle;
+    if (nvs_open(kNamespace, NVS_READWRITE, &handle) == ESP_OK) {
+        if (nvs_set_str(handle, kLeftKey, esp_app_get_description()->version) == ESP_OK) nvs_commit(handle);
+        nvs_close(handle);
+    }
+    return true;
+}
+
+bool OtaSlots::rejected_before(const std::string& version) {
+    // The image the bootloader gave up on, and the one a person went back from.
+    const esp_partition_t* invalid = esp_ota_get_last_invalid_partition();
+    esp_app_desc_t description;
+    if (invalid != nullptr && esp_ota_get_partition_description(invalid, &description) == ESP_OK && version == description.version) {
+        return true;
+    }
+    nvs_handle_t handle;
+    if (nvs_open(kNamespace, NVS_READONLY, &handle) != ESP_OK) return false;
+    char left[33];
+    std::size_t length = sizeof(left);
+    const bool found = nvs_get_str(handle, kLeftKey, left, &length) == ESP_OK && version == left;
+    nvs_close(handle);
+    return found;
 }
 
 void GithubFetcher::close() {
@@ -182,9 +205,10 @@ const Settings& start_node(const char* component, const Settings& first_settings
     status.github_updates = policy.github;
     status.pending_confirmation = slots.pending_confirmation();
     ESP_LOGI(kTag, "status %s", status_json(status).c_str());
-    add_link_commands();  // before the console starts
     static NodeApp common;
     NodeApp& node = app != nullptr ? *app : common;
+    add_app_commands(node);  // after the commands of the node, before the console starts
+    add_link_commands();
     node.use_settings(settings);
     start_services(config, settings, identity, status, slots, node);
     start_link(settings, status.health, &node);
