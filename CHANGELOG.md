@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Shared project tool: `ctest` runs with `--no-tests=error`, so a test build that registers no test fails instead of passing.
+- The changelog is no longer merged with `merge=union`, which left entries repeated or in the wrong section.
+
 ## [0.0.6] - Node link state, roll back and serial readings
 
 - Serial port of every node: `readings` shows what the web panel shows (the state of the network paths included), with its mark when it is simulated.
