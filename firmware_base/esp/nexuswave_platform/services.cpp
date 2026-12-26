@@ -21,6 +21,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "link.hpp"
 #include "network.hpp"
 #include "panel.hpp"
 #include "sdkconfig.h"
@@ -50,7 +51,8 @@ public:
         add_panel_commands(config_);  // before the console starts
         start_panel(config_, settings_, identity_, status_, app, config_mutex_,
                     [this](const std::string& signature, const Reader& reader) { return from_panel(signature, reader); },
-                    {[this]() { return look_on_github(); }, [this]() { return github_state(); }});
+                    {[this]() { return look_on_github(); }, [this]() { return github_state(); },
+                     [this]() { return from_panel_back(); }});
         xTaskCreate([](void* self) { static_cast<Services*>(self)->console(); }, "console", 12288, this, 3, nullptr);
         if (settings_.github_updates()) {
             xTaskCreate([](void* self) { static_cast<Services*>(self)->check_github(); }, "github", 12288, this, 2, nullptr);
@@ -61,7 +63,14 @@ public:
         Status now = status_;
         now.uptime_ms = static_cast<std::uint64_t>(esp_timer_get_time() / 1000);
         const std::string address = network_address();
-        return identity_json(identity_) + "\n" + status_json(now) + "\naddress " + (address.empty() ? "none" : address);
+        const BrokerState broker = broker_state();
+        std::string health;
+        if (app_ != nullptr) {
+            for (const std::string& message : app_->health_messages()) health += " " + message;
+        }
+        return identity_json(identity_) + "\n" + status_json(now) + "\naddress " + (address.empty() ? "none" : address) +
+               "\nbroker " + broker.state + ", link lost " + std::to_string(broker.drops) + " times\nhealth messages:" +
+               (health.empty() ? " none" : health);
     }
 
     std::string update_github() override {
@@ -86,6 +95,13 @@ public:
     }
 
 private:
+    std::string from_panel_back() {
+        const std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
+        if (!lock.owns_lock()) return "busy";
+        judge_restart();
+        return update_result_name(updater_.revert());
+    }
+
     std::optional<UpdateResult> from_panel(const std::string& signature, const Reader& reader) {
         const std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
         if (!lock.owns_lock()) return std::nullopt;
@@ -93,11 +109,11 @@ private:
         return updater_.apply(UpdateSource::kDirect, signature, reader);
     }
 
-    UpdateResult from_github() {
+    UpdateResult from_github(bool by_itself = false) {
         const std::lock_guard<std::mutex> lock(mutex_);
         judge_restart();
         GithubFetcher fetcher;
-        const UpdateResult result = update_from_github(updater_, fetcher, settings_.github_owner);
+        const UpdateResult result = update_from_github(updater_, fetcher, settings_.github_owner, by_itself);
         last_github_ = static_cast<int>(result);
         return result;
     }
@@ -134,12 +150,16 @@ private:
 
     void check_github() {
         while (!network_has_address()) vTaskDelay(pdMS_TO_TICKS(5000));
+        unsigned failures = 0;
+        vTaskDelay(pdMS_TO_TICKS(60000));
         for (;;) {
-            vTaskDelay(pdMS_TO_TICKS(60000));
-            const UpdateResult result = from_github();
+            const UpdateResult result = from_github(true);
             ESP_LOGI(kTag, "update from GitHub: %s", update_result_name(result));
             if (result == UpdateResult::kOk) restart_soon();
-            vTaskDelay(pdMS_TO_TICKS(static_cast<std::uint32_t>(CONFIG_NEXUSWAVE_UPDATE_CHECK_HOURS) * 3600U * 1000U));
+            const std::uint32_t wait = github_wait_s(result, failures,
+                                                     static_cast<std::uint32_t>(CONFIG_NEXUSWAVE_UPDATE_CHECK_HOURS) * 3600U);
+            // One second at a time: a long wait in ticks would not fit in the multiplication.
+            for (std::uint32_t s = 0; s < wait; ++s) vTaskDelay(pdMS_TO_TICKS(1000));
         }
     }
 

@@ -10,6 +10,7 @@
 #include <string>
 
 #include "node_config.hpp"
+#include "node_link.hpp"
 
 namespace nexuswave {
 
@@ -34,7 +35,40 @@ inline NodeCommands& node_commands() {
 }
 
 inline const char* console_help() {
-    return "show | status | set <key> [value] | mqtt ... | panel ... | update github | revert | reboot | help";
+    return "show | status | readings | sim [mode] | set <key> [value] | mqtt ... | panel ... | update github | revert | "
+           "reboot | help";
+}
+
+// `readings` and `sim [mode]` for every kind of node, from the same readings and simulations its web panel shows. It is
+// asked after the commands of the node itself. Whoever has the cable needs no panel_sim.
+inline bool app_command(const std::string& line, NodeApp& app, std::string& answer) {
+    if (line == "readings") {
+        PanelView view;
+        if (!app.panel_view(view)) {
+            answer = "this node has no readings now";
+            return true;
+        }
+        answer = view.simulated ? "SIMULATED: nothing is measured\n" : "";
+        for (const PanelReading& reading : view.readings) {
+            answer += reading.name + "=" + reading.value + (reading.state.empty() ? "" : " [" + reading.state + "]") + "\n";
+        }
+        return true;
+    }
+    if (line != "sim" && line.rfind("sim ", 0) != 0) return false;
+    const std::vector<std::string> modes = app.sim_modes();
+    if (modes.empty()) {
+        answer = "this node has no simulation";
+        return true;
+    }
+    const std::string mode = line.size() > 4 ? line.substr(4) : std::string();
+    if (!mode.empty() && app.set_sim(mode)) {
+        answer = mode == "off" ? "simulation off" : "SIMULATED: nothing is measured, not kept after a restart";
+        return true;
+    }
+    std::string list;
+    for (const std::string& known : modes) list += (list.empty() ? "" : " | ") + known;
+    answer = "sim=" + app.sim_mode() + "\nsim " + list;
+    return true;
 }
 
 inline std::string run_command(const std::string& line, ConfigStore& config, ConsoleActions& actions) {

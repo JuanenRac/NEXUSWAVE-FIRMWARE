@@ -22,6 +22,7 @@ using PanelUpload = std::function<std::optional<UpdateResult>(const std::string&
 struct PanelGithub {
     std::function<bool()> start;
     std::function<std::string()> state;
+    std::function<std::string()> go_back;  // to the previous image: "ok", "busy" or why not
 };
 
 // Adds the `panel` commands of the serial port. Called before the console starts.

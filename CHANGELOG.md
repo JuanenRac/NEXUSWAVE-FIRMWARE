@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Serial port of every node: `readings` shows what the web panel shows (the state of the network paths included), with its mark when it is simulated.
+- Serial port of every node with a simulation: `sim` lists its modes and `sim <mode>` switches one on or off. A command of the node itself keeps priority.
+- Serial port: `status` also gives the state of the link with the server, the times it was lost and the health messages of the node.
+- Web panel: the status shows the link with the server (not set up, not connected or connected) and the times it was lost, in eight languages.
+- Web panel: with one of the two update switches on, a button goes back to the previous image and restarts, after a confirmation (`POST /api/update/revert`). It is refused while the node says that a restart would cut something.
+- A node with `update_github` on no longer takes again, by itself, a version that failed its self-test or that a person went back from (`rolled_back_before`). A person who asks for it still gets it.
+- A look for a newer release that could not reach GitHub or whose download failed is tried again after 15 minutes, then twice as long each time, up to the usual period.
+  The seven entries above are tried with tests on a PC only, not on a board; a node takes them once its copy of the base is brought up to date.
 - Web panel of a node: names in eight languages for the readings, settings and simulations that the RDS node and the IP audio node add (next RDS groups, who changed the settings, network paths, clock drift and others, and the RDS inputs that showed their internal names), with the units ppm, µs and ms. Tried on a PC, not on a board.
 - Common base: `audio_link_align` can be set on the web panel and over the serial port (empty leaves it as the image was built). A node takes it once its copy of the base and its audio settings are brought up to date.
 - Web panel of a node: with `update_github` on, a button looks for a newer release on GitHub at once and says how it went (`POST` and `GET /api/update/github`), in eight languages. Host tests only.

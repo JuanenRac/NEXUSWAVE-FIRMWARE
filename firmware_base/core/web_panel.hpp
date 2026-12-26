@@ -60,6 +60,9 @@ public:
     virtual std::string set_control(const std::string&, const std::string&) { return "unknown_control"; }
     virtual bool check_github() { return false; }  // starts a look for a newer release; false while one is running
     virtual std::string github_state() { return "idle"; }  // "idle", "checking" or the name of the last result
+    virtual BrokerState broker() { return {}; }
+    // Chooses the previous image for the next start: "ok", "busy" or the name of the refusal.
+    virtual std::string revert() { return "image_rejected"; }
     virtual bool may_restart() = 0;
     virtual void restart() = 0;  // returns first, restarts shortly after
 };
@@ -145,9 +148,11 @@ public:
         session->seen_ms = now_ms;
 
         if (!post && request.path == "/api/status") {
+            const BrokerState broker = host_.broker();
             return ok("{\"identity\":" + identity_json(host_.identity()) + ",\"status\":" + status_json(host_.status()) +
                       ",\"address\":" + json_string(host_.address()) + ",\"health_messages\":" + json_list(host_.health_messages()) +
-                      ",\"capabilities\":" + json_list(host_.capabilities()) + "}");
+                      ",\"capabilities\":" + json_list(host_.capabilities()) + ",\"broker\":{\"state\":" + json_string(broker.state) +
+                      ",\"drops\":" + std::to_string(broker.drops) + "}}");
         }
         if (!post && request.path == "/api/settings") return ok(settings());
         if (!post && request.path == "/api/pins") return ok(host_.pin_map());
@@ -161,6 +166,7 @@ public:
         }
         if (post && request.path == "/api/sim") return change_sim(request.body);
         if (post && request.path == "/api/update/github") return look_on_github();
+        if (post && request.path == "/api/update/revert") return go_back(request.body);
         if (!post && request.path == "/api/controls") return ok(controls());
         if (post && request.path == "/api/control") return change_control(request.body);
         if (post && request.path == "/api/restart") {
@@ -263,6 +269,24 @@ private:
         if (!host_.status().github_updates) return upload_answer(UpdateResult::kDisabled);
         if (!host_.may_restart()) return error(409, "not_now");
         if (!host_.check_github()) return error(409, "busy");
+        return ok("{}");
+    }
+
+    // Back to the image from before, then a restart. It changes the firmware, so it asks for one of the update switches and
+    // for the person's word. The serial port does it without either.
+    PanelResponse go_back(const std::string& body) {
+        const Status now = host_.status();
+        if (!now.direct_updates && !now.github_updates) return upload_answer(UpdateResult::kDisabled);
+        Json root;
+        const std::string* confirm = parse_json(body, root) ? root.string_of("confirm") : nullptr;
+        if (confirm == nullptr || *confirm != "yes") return error(400, "confirmation_needed");
+        if (!host_.may_restart()) return error(409, "not_now");
+        const std::string result = host_.revert();
+        if (result == "busy") return error(409, "busy");
+        if (result != "ok") {
+            return PanelResponse{403, "{\"error\":\"update_refused\",\"reason\":" + json_string(result) + "}", {}};
+        }
+        host_.restart();
         return ok("{}");
     }
 

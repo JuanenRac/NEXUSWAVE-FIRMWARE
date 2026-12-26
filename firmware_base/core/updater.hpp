@@ -34,6 +34,8 @@ public:
     virtual void abort() = 0;
     virtual bool confirm() = 0;                              // keep the running image
     virtual bool revert() = 0;                               // boot the other image next
+    // A version this node has left: it failed its self-test or a person went back from it.
+    virtual bool rejected_before(const std::string& /*version*/) { return false; }
 };
 
 // Gives up to `capacity` bytes: the count, 0 at the end, a negative number on a failure.
@@ -50,14 +52,14 @@ struct UpdatePolicy {
 
 enum class UpdateResult {
     kOk, kDisabled, kNotSafe, kPendingConfirmation, kNoKey, kBadSignatureFile, kBadSignature, kWrongComponent,
-    kWrongBoard, kNotNewer, kNoRoom, kReadFailed, kWriteFailed, kSizeMismatch, kHashMismatch, kImageRejected, kNoRelease
+    kWrongBoard, kNotNewer, kNoRoom, kReadFailed, kWriteFailed, kSizeMismatch, kHashMismatch, kImageRejected, kNoRelease, kRolledBackBefore
 };
 
 inline const char* update_result_name(UpdateResult result) {
     static const char* names[] = {"ok", "disabled", "not_safe", "pending_confirmation", "no_key", "bad_signature_file",
                                   "bad_signature", "wrong_component", "wrong_board", "not_newer", "no_room",
                                   "read_failed", "write_failed", "size_mismatch", "hash_mismatch", "image_rejected",
-                                  "no_release"};
+                                  "no_release", "rolled_back_before"};
     return names[static_cast<int>(result)];
 }
 
@@ -166,6 +168,7 @@ public:
     void set_policy(const UpdatePolicy& policy) { policy_ = policy; }
     const UpdatePolicy& policy() const { return policy_; }
     const RunningImage& running() const { return running_; }
+    bool rejected_before(const std::string& version) { return slots_.rejected_before(version); }
 
     // What can be decided before anything is asked to anybody.
     UpdateResult may_update(UpdateSource source) {

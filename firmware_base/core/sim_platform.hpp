@@ -36,6 +36,9 @@ struct SimSlots : Slots {
     int writes = 0;
     int fail_write_at = -1;
     bool reject_image = false;
+    std::string versions[2];  // what each slot holds, when a test says so
+    std::string left;         // the version this node went back from
+    bool rejected_before(const std::string& version) override { return !version.empty() && version == left; }
 
     bool pending_confirmation() override { return pending; }
     bool begin(std::uint32_t size) override {
@@ -62,6 +65,7 @@ struct SimSlots : Slots {
     bool revert() override {
         if (images[1 - running].empty()) return false;
         next = 1 - running;
+        left = versions[running];
         pending = false;
         fresh = false;
         return true;
@@ -70,6 +74,7 @@ struct SimSlots : Slots {
     void reboot() {
         if (pending) {
             next = 1 - running;  // it was never confirmed
+            left = versions[running];
             pending = false;
         }
         running = next;

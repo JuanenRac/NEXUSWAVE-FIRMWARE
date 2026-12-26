@@ -99,6 +99,12 @@ struct NodeAlarm {
     bool active = false;
 };
 
+// The link with the broker, as the panel and the serial port show it.
+struct BrokerState {
+    std::string state = "off";  // "off": no link is made; "waiting": not connected now; "connected"
+    std::uint32_t drops = 0;    // times the link was lost since the start
+};
+
 // What one kind of node adds to the common link.
 class NodeApp {
 public:
@@ -181,6 +187,7 @@ public:
 
     // Sent on every connection, so that the server lists the node and knows what it takes.
     void on_connected(std::uint64_t uptime_ms, std::optional<std::uint64_t> now_ms) {
+        connected_ = true;
         std::string list = "\"identify\",\"restart\"";
         for (const std::string& name : app_.capabilities()) list += "," + json_string(name);
         envelope("node.capabilities.report", "{\"node_id\":" + json_string(node_id_) + ",\"capabilities\":[" + list + "]}",
@@ -189,6 +196,13 @@ public:
         health(uptime_ms, now_ms);
         alarms(true, uptime_ms, now_ms);
     }
+
+    // Counted once for each connection that is lost, however many times the client reports it.
+    void on_disconnected() {
+        if (connected_.exchange(false)) ++drops_;
+    }
+
+    BrokerState broker() const { return {connected_ ? "connected" : "waiting", drops_}; }
 
     // To be called about once a second while connected.
     void tick(std::uint64_t uptime_ms, std::optional<std::uint64_t> now_ms) {
@@ -382,6 +396,8 @@ private:
     std::atomic<std::uint32_t> sent_{0};
     std::atomic<Health> health_{Health::kOk};
     std::atomic<bool> restart_{false};
+    std::atomic<bool> connected_{false};
+    std::atomic<std::uint32_t> drops_{0};
 };
 
 }  // namespace nexuswave
