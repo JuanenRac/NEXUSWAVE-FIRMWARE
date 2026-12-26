@@ -220,6 +220,9 @@ static int timetable_settings() {
     CHECK(fresh.set("mqtt_uri", "mqtts://" + std::string(120, 'a')) && fresh.set("node_id", std::string(32, 'n')));
     CHECK(fresh.set("ntp_server", std::string(64, 'n')) && fresh.set("github_owner", std::string(39, 'o')));
     CHECK(fresh.set("audio_sap_session", std::string(80, 's')));
+    CHECK(fresh.set("audio_link_align", "1") && fresh.set("audio_link_align", "0") && fresh.set("audio_link_align", ""));
+    CHECK(!fresh.set("audio_link_align", "on"));
+    CHECK(fresh.values().count("audio_link_align") == 1);
     CHECK(fresh.set("power_slots", many.substr(0, many.rfind(','))));
     for (const char* key : {"ip_address", "ip_gateway", "ip_dns"}) CHECK(fresh.set(key, "192.168.100.100"));
     CHECK(fresh.set("ip_netmask", "255.255.255.252") && fresh.set("audio_group", "239.100.100.100"));
