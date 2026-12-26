@@ -24,6 +24,7 @@ The common base: settings that are kept, identity and status, signed updates and
 | `audio_link_offset_ms` | empty | fixed time from a sample's timestamp to its play, 0 is off; needs PTP |
 | `audio_sap`, `audio_sap_session` | empty | `1` / `0`: take the description of the announced session of that name |
 | `audio_jitter_stats` | empty | `1` / `0`: measure the jitter of the arrivals |
+| `audio_link_align` | empty | `1` / `0`: with a link offset, steer by the playout time so that receivers are in step (empty: as the image was built) |
 
 An empty value keeps what the image was built with. These keys are also in the web panel.
 | `ntp_server` | empty | time server; empty: the node does not know the time of day |
