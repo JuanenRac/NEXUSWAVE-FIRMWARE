@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.0.6] - Node link state, roll back and serial readings
+
 - Serial port of every node: `readings` shows what the web panel shows (the state of the network paths included), with its mark when it is simulated.
 - Serial port of every node with a simulation: `sim` lists its modes and `sim <mode>` switches one on or off. A command of the node itself keeps priority.
 - Serial port: `status` also gives the state of the link with the server, the times it was lost and the health messages of the node.
